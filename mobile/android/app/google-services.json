@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "627212731368",
+    "project_id": "pitchgo-5f5f8",
+    "storage_bucket": "pitchgo-5f5f8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:627212731368:android:e8a1a3a281fd686db25a5d",
+        "android_client_info": {
+          "package_name": "in.pitchgo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmILnct6G-yFO8-x1XCav79-XXvlPUpNs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

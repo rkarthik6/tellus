@@ -1,0 +1,37 @@
+{
+  "name": "pitchgo-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "main": "expo/AppEntry",
+  "scripts": {
+    "start": "expo start",
+    "typecheck": "tsc --noEmit",
+    "test:logic": "tsc src/discovery.ts src/bookingUi.ts src/historyUi.ts src/ownerUi.ts src/cricketUi.ts src/engagementUi.ts src/privacyUi.ts src/brandingUi.ts --target ES2020 --module commonjs --outDir .test-build --skipLibCheck && node --test tests/*.cjs",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "check:syntax": "node scripts/check-syntax.cjs",
+    "preflight": "node scripts/preflight.cjs"
+  },
+  "dependencies": {
+    "@react-native-firebase/app": "^23.0.0",
+    "@react-native-firebase/auth": "^23.0.0",
+    "@react-native-firebase/messaging": "23.8.8",
+    "expo": "~54.0.0",
+    "expo-build-properties": "~1.0.0",
+    "expo-crypto": "~15.0.0",
+    "expo-dev-client": "~6.0.0",
+    "expo-secure-store": "~15.0.0",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-safe-area-context": "5.6.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.0",
+    "typescript": "~5.9.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.13.6",
+    "websocket-driver": "0.8.3",
+    "postcss": "8.5.23"
+  }
+}

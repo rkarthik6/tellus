@@ -1,0 +1,38 @@
+# Render Blueprint: admin portal as a free static site.
+# /api/* is forwarded to the API on the demo PC through the Cloudflare tunnel, so the admin portal,
+# its session cookie and the mobile app all use one https address: https://tellus-admin.onrender.com
+# After each tunnel restart, change TUNNEL_HOST below (or the rewrite rule in the Render dashboard).
+services:
+  - type: web
+    name: tellus-admin
+    runtime: static
+    rootDir: admin-web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_MODE
+        value: live
+      - key: VITE_API_BASE_URL
+        value: ""
+      - key: VITE_IDLE_TIMEOUT_MINUTES
+        value: "15"
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://logic-linux-dir-approximately.trycloudflare.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000

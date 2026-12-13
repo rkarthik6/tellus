@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "pitchGo",
+    "slug": "pitchgo",
+    "version": "0.1.0",
+    "ios": {
+      "bundleIdentifier": "in.pitchgo.app",
+      "googleServicesFile": "./GoogleService-Info.plist"
+    },
+    "android": {
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "package": "in.pitchgo.app",
+      "googleServicesFile": "./google-services.json"
+    },
+    "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          },
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}

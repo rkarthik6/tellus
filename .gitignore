@@ -1,0 +1,10 @@
+.env
+*.jks
+*.keystore
+!mobile/android/app/debug.keystore
+node_modules/
+dist/
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/.gradle/
+mobile/android/app/google-services.json.bak

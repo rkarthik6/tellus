@@ -1,0 +1,84 @@
+# pitchGo client demo, run on this PC.
+#   db + redis + api (APP_ENV=demo, simulated payments) + tunnel (free Cloudflare quick tunnel, HTTPS).
+# The admin portal and the public address are on Render (render.yaml); Render forwards /api/* to the tunnel.
+# All values come from .env (copy .env.example; never commit .env).
+name: tellus
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?set in .env}
+      POSTGRES_DB: pitchgo
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/10-role.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres -d pitchgo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set in .env}
+    command: [sh, -c, 'exec redis-server --save "" --appendonly no --requirepass "$$REDIS_PASSWORD"']
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # One-off jobs: docker compose --profile tools run --rm migrate
+  migrate:
+    profiles: [tools]
+    build: {context: ./backend, target: production}
+    image: tellus-api
+    command: [alembic, upgrade, head]
+    environment: &appenv
+      APP_ENV: demo
+      MIGRATION_DATABASE_URL: postgresql://postgres:${DB_ADMIN_PASSWORD}@db/pitchgo
+      DATABASE_URL: postgresql://pitchgo_app:${APP_DB_PASSWORD}@db/pitchgo
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      PITCHGO_MFA_ENCRYPTION_KEY: ${PITCHGO_MFA_ENCRYPTION_KEY:?set in .env}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+      PITCHGO_ALLOWED_HOSTS: ${PITCHGO_ALLOWED_HOSTS:?set in .env}
+      PITCHGO_ADMIN_WEB_ORIGINS: ${PITCHGO_ADMIN_WEB_ORIGINS:?set in .env}
+      # Demo switches: PostgreSQL bookings, sample grounds, simulated payment and owner flows.
+      PITCHGO_BOOKING_STORE: postgres
+      PITCHGO_DEMO_BOOKING: "1"
+      PITCHGO_DEMO_OWNER: "1"
+      PITCHGO_DEMO_CATALOGUE: "1"
+      # Nothing leaves the demo: no push, no WhatsApp, no real payments.
+      PUSH_ENABLED: "false"
+      WHATSAPP_ENABLED: "false"
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    image: tellus-api
+    build: {context: ./backend, target: production}
+    environment: *appenv
+    ports: ["127.0.0.1:8010:8000"]   # local checks only; the public path is the tunnel
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  # Free Cloudflare quick tunnel: prints https://<random>.trycloudflare.com in its log.
+  # docker compose logs tunnel | findstr trycloudflare
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: [tunnel, --no-autoupdate, --url, http://api:8000]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  dbdata:
