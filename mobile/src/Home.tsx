@@ -157,7 +157,7 @@ const styles = themed(() => StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8},
   heading: {fontSize: 19, fontWeight: '700', color: palette.ink},
   label: {fontSize: 14, color: palette.muted},
-  link: {color: palette.action, fontWeight: '700', paddingVertical: 12},
+  link: {color: palette.link, fontWeight: '700', paddingVertical: 12},
   carousel: {gap: 12},
   card: {backgroundColor: palette.surface, borderRadius: 15, padding: 15, gap: 6},
   ground: {width: 224},

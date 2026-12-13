@@ -3,11 +3,16 @@
     "name": "Tellus",
     "slug": "tellus",
     "version": "0.1.0",
+    "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "in.tellus.app",
       "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1F1A12"
+      },
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "package": "in.tellus.app",
       "googleServicesFile": "./google-services.json"
