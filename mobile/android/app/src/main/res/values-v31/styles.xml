@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <!-- Android 12+ draws the launch splash itself: charcoal background, the launcher icon, Tellus wordmark at the bottom. -->
+  <style name="Theme.App.SplashScreen" parent="AppTheme">
+    <item name="android:windowBackground">@drawable/ic_launcher_background</item>
+    <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
+    <item name="android:windowSplashScreenIconBackgroundColor">@color/splashscreen_background</item>
+    <item name="android:windowSplashScreenBrandingImage">@drawable/splashscreen_branding</item>
+  </style>
+</resources>
