@@ -51,11 +51,19 @@ services:
       TELLUS_ADMIN_WEB_ORIGINS: ${TELLUS_ADMIN_WEB_ORIGINS:?set in .env}
       # Demo switches: PostgreSQL bookings, sample grounds, simulated payment and owner flows.
       TELLUS_BOOKING_STORE: postgres
+      # Session API (/auth/session); every session still starts from a Firebase-verified ID token.
+      TELLUS_LOCAL_AUTH: "1"
+      TELLUS_IDENTITY_STORE: postgres
       TELLUS_DEMO_BOOKING: "1"
       TELLUS_DEMO_OWNER: "1"
       TELLUS_DEMO_CATALOGUE: "1"
-      # Nothing leaves the demo: no push, no WhatsApp, no real payments.
-      PUSH_ENABLED: "false"
+      # Firebase Admin SDK key: mounted read-only into the api container from FIREBASE_ADMIN_CREDENTIALS_FILE.
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+      # Push goes through FCM only when .env sets PUSH_ENABLED=true and PUSH_MODE=fcm.
+      PUSH_ENABLED: ${PUSH_ENABLED:-false}
+      PUSH_MODE: ${PUSH_MODE:-simulation}
+      TELLUS_PUSH_ENCRYPTION_KEY: ${TELLUS_PUSH_ENCRYPTION_KEY:-}
+      # No WhatsApp and no real payments in the demo.
       WHATSAPP_ENABLED: "false"
     depends_on:
       db: {condition: service_healthy}
@@ -64,6 +72,8 @@ services:
     image: tellus-api
     build: {context: ./backend, target: production}
     environment: *appenv
+    volumes:
+      - ${FIREBASE_ADMIN_CREDENTIALS_FILE:?set in .env}:/run/secrets/firebase-admin.json:ro
     ports: ["127.0.0.1:8010:8000"]   # local checks only; the public path is the tunnel
     depends_on:
       db: {condition: service_healthy}

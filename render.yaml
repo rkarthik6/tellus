@@ -1,7 +1,17 @@
-# Render Blueprint: admin portal as a free static site.
-# /api/* is forwarded to the API on the demo PC through the Cloudflare tunnel, so the admin portal,
-# its session cookie and the mobile app all use one https address: https://tellus-admin.onrender.com
-# After each tunnel restart, change TUNNEL_HOST below (or the rewrite rule in the Render dashboard).
+# Render Blueprint: the whole Tellus client demo on Render.
+#   tellus-admin   admin portal, free static site; the public address for the portal and the mobile app
+#   tellus-api     FastAPI backend (APP_ENV=demo, simulated payments), Docker
+#   tellus-db      PostgreSQL 16 + PostGIS
+#   tellus-redis   Key Value (Redis-compatible), internal only
+# tellus-admin forwards /api/* to tellus-api, so the portal, its session cookie and the mobile app all use
+# one https address: https://tellus-admin.onrender.com
+# tellus-api, tellus-db and tellus-redis must share one region (internal network).
+#
+# Not in this file (set in the dashboard, see the deploy steps):
+#   - secret file firebase-admin.json on tellus-api (Firebase Admin SDK key)
+#   - DATABASE_URL on tellus-api: the restricted tellus_app role, created once after the database exists
+#   - migrations (alembic upgrade head): from the PC on the free plan, or preDeployCommand on a paid plan
+
 services:
   - type: web
     name: tellus-admin
@@ -19,7 +29,7 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://logic-linux-dir-approximately.trycloudflare.com/api/*
+        destination: https://tellus-api.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
@@ -36,3 +46,85 @@ services:
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000
+
+  - type: web
+    name: tellus-api
+    runtime: docker
+    plan: free            # free sleeps after ~15 min idle; starter keeps it awake and allows preDeployCommand
+    region: singapore
+    rootDir: backend
+    dockerContext: .
+    dockerfilePath: ./Dockerfile.render
+    # preDeployCommand: alembic upgrade head    # paid plans only
+    envVars:
+      - key: PORT                     # the image listens on 8000
+        value: "8000"
+      - key: APP_ENV
+        value: demo
+      # Restricted runtime role: postgresql://tellus_app:<password>@<internal host>/tellus
+      - key: DATABASE_URL
+        sync: false
+      # Owner role, for migrations run on Render (preDeployCommand or Shell)
+      - key: MIGRATION_DATABASE_URL
+        fromDatabase:
+          name: tellus-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tellus-redis
+          property: connectionString
+      # 32 random bytes, base64 each. Keep them with the database backup.
+      - key: TELLUS_MFA_ENCRYPTION_KEY
+        sync: false
+      - key: TELLUS_PUSH_ENCRYPTION_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_WEB_API_KEY
+        sync: false
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/firebase-admin.json
+      # Requests arrive through the tellus-admin rewrite with this Host header
+      - key: TELLUS_ALLOWED_HOSTS
+        value: tellus-api.onrender.com
+      - key: TELLUS_ADMIN_WEB_ORIGINS
+        value: https://tellus-admin.onrender.com
+      # Demo switches: PostgreSQL bookings, sample grounds, simulated payment and owner flows.
+      - key: TELLUS_BOOKING_STORE
+        value: postgres
+      # Session API (/auth/session); every session still starts from a Firebase-verified ID token.
+      - key: TELLUS_LOCAL_AUTH
+        value: "1"
+      - key: TELLUS_IDENTITY_STORE
+        value: postgres
+      - key: TELLUS_DEMO_BOOKING
+        value: "1"
+      - key: TELLUS_DEMO_OWNER
+        value: "1"
+      - key: TELLUS_DEMO_CATALOGUE
+        value: "1"
+      - key: PUSH_ENABLED
+        value: "true"
+      - key: PUSH_MODE
+        value: fcm
+      # No WhatsApp and no real payments in the demo.
+      - key: WHATSAPP_ENABLED
+        value: "false"
+
+  - type: keyvalue
+    name: tellus-redis
+    plan: free            # no persistence on free; fine, the demo keeps nothing durable in Redis
+    region: singapore
+    ipAllowList: []       # internal connections only
+    maxmemoryPolicy: noeviction
+
+databases:
+  - name: tellus-db
+    plan: free            # free databases expire 30 days after creation; upgrade to keep the data
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: tellus
+    user: tellus_owner
+    # No ipAllowList: external connections are open (password + TLS) so the one-time setup and
+    # migrations can run from the PC. Afterwards restrict it in the dashboard to your IP, or to none.
