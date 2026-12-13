@@ -24,25 +24,25 @@ ALTER TABLE engagement.review_responses ADD CONSTRAINT review_responses_body_len
 CREATE INDEX reviews_user_idx ON engagement.reviews (user_id);
 CREATE INDEX favourites_user_idx ON engagement.favourites (user_id, created_at DESC);
 
--- 2. Privileges of the gateway owner (pitchgo_engagement_owner, created in 0037) -----------------
-GRANT SELECT, INSERT, UPDATE(rating, body, updated_at) ON engagement.reviews TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT, DELETE ON engagement.favourites TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT, UPDATE(body, updated_at) ON engagement.review_responses TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT ON engagement.review_history TO pitchgo_engagement_owner;
+-- 2. Privileges of the gateway owner (tellus_engagement_owner, created in 0037) -----------------
+GRANT SELECT, INSERT, UPDATE(rating, body, updated_at) ON engagement.reviews TO tellus_engagement_owner;
+GRANT SELECT, INSERT, DELETE ON engagement.favourites TO tellus_engagement_owner;
+GRANT SELECT, INSERT, UPDATE(body, updated_at) ON engagement.review_responses TO tellus_engagement_owner;
+GRANT SELECT, INSERT ON engagement.review_history TO tellus_engagement_owner;
 GRANT SELECT ON organization.members, organization.member_roles, organization.verification_requests, iam.roles
-  TO pitchgo_engagement_owner;
-GRANT EXECUTE ON FUNCTION reservation.tx_actor(), organization.partner_org(uuid) TO pitchgo_engagement_owner;
+  TO tellus_engagement_owner;
+GRANT EXECUTE ON FUNCTION reservation.tx_actor(), organization.partner_org(uuid) TO tellus_engagement_owner;
 
 DO $$
 DECLARE t text;
 BEGIN
  FOREACH t IN ARRAY ARRAY['engagement.favourites','engagement.review_responses','engagement.review_history'] LOOP
-   EXECUTE format('CREATE POLICY engagement_owner_all ON %s FOR ALL TO pitchgo_engagement_owner USING (true) WITH CHECK (true)', t);
+   EXECUTE format('CREATE POLICY engagement_owner_all ON %s FOR ALL TO tellus_engagement_owner USING (true) WITH CHECK (true)', t);
  END LOOP;
  FOREACH t IN ARRAY ARRAY['organization.members','organization.member_roles','organization.verification_requests','iam.roles'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity)
       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname||'.'||tablename=t AND policyname='engagement_owner_read') THEN
-     EXECUTE format('CREATE POLICY engagement_owner_read ON %s FOR SELECT TO pitchgo_engagement_owner USING (true)', t);
+     EXECUTE format('CREATE POLICY engagement_owner_read ON %s FOR SELECT TO tellus_engagement_owner USING (true)', t);
    END IF;
  END LOOP;
 END $$;
@@ -51,7 +51,7 @@ END $$;
 -- Public reviewer name: first word of the display name plus an initial ("Ravi K."), never phone or email.
 CREATE FUNCTION engagement.public_name(p_name text) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
- SELECT CASE WHEN p_name IS NULL OR btrim(p_name) = '' THEN 'pitchGo player'
+ SELECT CASE WHEN p_name IS NULL OR btrim(p_name) = '' THEN 'Tellus player'
    ELSE split_part(btrim(p_name), ' ', 1)
         || COALESCE(' ' || upper(left(NULLIF(split_part(btrim(p_name), ' ', 2), ''), 1)) || '.', '') END
 $$;
@@ -150,7 +150,7 @@ BEGIN
  END IF;
  SELECT * INTO r FROM engagement.reviews WHERE organization_id = b.organization_id AND booking_id = b.id FOR UPDATE;
  IF FOUND THEN
-   IF r.status = 'HIDDEN' THEN RAISE EXCEPTION 'This review was hidden by pitchGo support' USING ERRCODE='55000'; END IF;
+   IF r.status = 'HIDDEN' THEN RAISE EXCEPTION 'This review was hidden by Tellus support' USING ERRCODE='55000'; END IF;
    IF r.rating = p_rating AND r.body = v_body THEN RETURN engagement.review_json(r, true); END IF;
    INSERT INTO engagement.review_history(id, organization_id, review_id, rating, body, changed_at)
    VALUES (gen_random_uuid(), r.organization_id, r.id, r.rating, r.body, clock_timestamp());
@@ -242,14 +242,14 @@ DECLARE f text;
    'engagement.owner_reviews(int,int)','engagement.owner_review_respond(uuid,text)'];
 BEGIN
  FOREACH f IN ARRAY helpers || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_engagement_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_engagement_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    -- Schema usage only, so the app can call the gateways; it still has no privilege on any engagement table.
-   GRANT USAGE ON SCHEMA engagement TO pitchgo_app;
+   GRANT USAGE ON SCHEMA engagement TO tellus_app;
    FOREACH f IN ARRAY gateways LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;

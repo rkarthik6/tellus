@@ -283,38 +283,38 @@ END $$;
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_ledger_owner') THEN
-        CREATE ROLE pitchgo_ledger_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_ledger_owner') THEN
+        CREATE ROLE tellus_ledger_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
     END IF;
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_ledger_owner'
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_ledger_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit))
        OR EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid
-                  WHERE r.rolname='pitchgo_ledger_owner') THEN
+                  WHERE r.rolname='tellus_ledger_owner') THEN
         RAISE EXCEPTION 'unsafe ledger gateway role';
     END IF;
 END
 $$;
-GRANT USAGE ON SCHEMA finance TO pitchgo_ledger_owner;
-GRANT SELECT ON finance.accounts,finance.refunds TO pitchgo_ledger_owner;
-GRANT SELECT,UPDATE (id) ON finance.payments TO pitchgo_ledger_owner;
-GRANT SELECT,UPDATE (starts_on) ON finance.ledger_periods TO pitchgo_ledger_owner;
-GRANT SELECT,INSERT,UPDATE (posted) ON finance.journals TO pitchgo_ledger_owner;
-GRANT SELECT,INSERT ON finance.journal_lines TO pitchgo_ledger_owner;
-CREATE POLICY ledger_owner_accounts ON finance.accounts FOR SELECT TO pitchgo_ledger_owner USING (true);
-CREATE POLICY ledger_owner_refunds ON finance.refunds FOR SELECT TO pitchgo_ledger_owner USING (true);
-CREATE POLICY ledger_owner_payments ON finance.payments FOR SELECT TO pitchgo_ledger_owner USING (true);
-CREATE POLICY ledger_owner_lock_payments ON finance.payments FOR UPDATE TO pitchgo_ledger_owner USING (true) WITH CHECK (false);
-CREATE POLICY ledger_owner_periods ON finance.ledger_periods FOR SELECT TO pitchgo_ledger_owner USING (true);
-CREATE POLICY ledger_owner_lock_periods ON finance.ledger_periods FOR UPDATE TO pitchgo_ledger_owner USING (true) WITH CHECK (false);
-CREATE POLICY ledger_owner_journals ON finance.journals TO pitchgo_ledger_owner
+GRANT USAGE ON SCHEMA finance TO tellus_ledger_owner;
+GRANT SELECT ON finance.accounts,finance.refunds TO tellus_ledger_owner;
+GRANT SELECT,UPDATE (id) ON finance.payments TO tellus_ledger_owner;
+GRANT SELECT,UPDATE (starts_on) ON finance.ledger_periods TO tellus_ledger_owner;
+GRANT SELECT,INSERT,UPDATE (posted) ON finance.journals TO tellus_ledger_owner;
+GRANT SELECT,INSERT ON finance.journal_lines TO tellus_ledger_owner;
+CREATE POLICY ledger_owner_accounts ON finance.accounts FOR SELECT TO tellus_ledger_owner USING (true);
+CREATE POLICY ledger_owner_refunds ON finance.refunds FOR SELECT TO tellus_ledger_owner USING (true);
+CREATE POLICY ledger_owner_payments ON finance.payments FOR SELECT TO tellus_ledger_owner USING (true);
+CREATE POLICY ledger_owner_lock_payments ON finance.payments FOR UPDATE TO tellus_ledger_owner USING (true) WITH CHECK (false);
+CREATE POLICY ledger_owner_periods ON finance.ledger_periods FOR SELECT TO tellus_ledger_owner USING (true);
+CREATE POLICY ledger_owner_lock_periods ON finance.ledger_periods FOR UPDATE TO tellus_ledger_owner USING (true) WITH CHECK (false);
+CREATE POLICY ledger_owner_journals ON finance.journals TO tellus_ledger_owner
     USING (ledger_event IS NOT NULL) WITH CHECK (ledger_event IS NOT NULL);
-CREATE POLICY ledger_owner_lines ON finance.journal_lines TO pitchgo_ledger_owner
+CREATE POLICY ledger_owner_lines ON finance.journal_lines TO tellus_ledger_owner
     USING (EXISTS (SELECT 1 FROM finance.journals j WHERE (j.organization_id,j.id)=(journal_lines.organization_id,journal_lines.journal_id)))
     WITH CHECK (EXISTS (SELECT 1 FROM finance.journals j
                        WHERE (j.organization_id,j.id)=(journal_lines.organization_id,journal_lines.journal_id)));
 
-ALTER FUNCTION finance.ledger_capture_hook() OWNER TO pitchgo_ledger_owner;
-ALTER FUNCTION finance.ledger_refund_hook() OWNER TO pitchgo_ledger_owner;
+ALTER FUNCTION finance.ledger_capture_hook() OWNER TO tellus_ledger_owner;
+ALTER FUNCTION finance.ledger_refund_hook() OWNER TO tellus_ledger_owner;
 
 DO $$
 DECLARE signature regprocedure;
@@ -327,7 +327,7 @@ BEGIN
 END
 $$;
 GRANT EXECUTE ON FUNCTION finance.ledger_write(uuid,text,date,jsonb,uuid,name),
-    finance.ledger_open_at(uuid,date) TO pitchgo_ledger_owner;
+    finance.ledger_open_at(uuid,date) TO tellus_ledger_owner;
 
 -- Direct SQL access is tenant-scoped to the authenticated PostgreSQL login.
 CREATE TABLE finance.ledger_access (
@@ -338,15 +338,15 @@ CREATE TABLE finance.ledger_access (
 );
 ALTER TABLE finance.ledger_access ENABLE ROW LEVEL SECURITY;
 ALTER TABLE finance.ledger_access FORCE ROW LEVEL SECURITY;
-GRANT SELECT ON finance.ledger_access TO pitchgo_ledger_owner;
-CREATE POLICY ledger_owner_access ON finance.ledger_access FOR SELECT TO pitchgo_ledger_owner USING (true);
+GRANT SELECT ON finance.ledger_access TO tellus_ledger_owner;
+CREATE POLICY ledger_owner_access ON finance.ledger_access FOR SELECT TO tellus_ledger_owner USING (true);
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_ledger_client') THEN
-        CREATE ROLE pitchgo_ledger_client NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_ledger_client') THEN
+        CREATE ROLE tellus_ledger_client NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
     END IF;
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_ledger_client'
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_ledger_client'
         AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
         RAISE EXCEPTION 'unsafe ledger client role';
     END IF;
@@ -360,7 +360,7 @@ BEGIN
         RAISE EXCEPTION 'tenant ledger permission required' USING ERRCODE='42501';
     END IF;
 END $$;
-ALTER FUNCTION finance.ledger_require(uuid,text) OWNER TO pitchgo_ledger_owner;
+ALTER FUNCTION finance.ledger_require(uuid,text) OWNER TO tellus_ledger_owner;
 REVOKE ALL ON FUNCTION finance.ledger_require(uuid,text) FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION finance.ledger_submit_adjustment(o uuid, request_id uuid, effective date, lines jsonb)
@@ -405,16 +405,16 @@ BEGIN
     ORDER BY j.entry_date,j.id,l.account_code,l.id;
 END $$;
 ALTER FUNCTION finance.ledger_summary(uuid,date,date) SECURITY DEFINER;
-ALTER FUNCTION finance.ledger_summary(uuid,date,date) OWNER TO pitchgo_ledger_owner;
-ALTER FUNCTION finance.ledger_trial_balance(uuid,date,date) OWNER TO pitchgo_ledger_owner;
-ALTER FUNCTION finance.ledger_general_ledger(uuid,date,date,text) OWNER TO pitchgo_ledger_owner;
-ALTER FUNCTION finance.ledger_submit_adjustment(uuid,uuid,date,jsonb) OWNER TO pitchgo_ledger_owner;
-ALTER FUNCTION finance.ledger_approve_adjustment(uuid,uuid) OWNER TO pitchgo_ledger_owner;
-ALTER FUNCTION finance.ledger_submit_reversal(uuid,uuid,date) OWNER TO pitchgo_ledger_owner;
-GRANT UPDATE (checker_role) ON finance.journals TO pitchgo_ledger_owner;
-GRANT USAGE ON SCHEMA finance TO pitchgo_ledger_client;
+ALTER FUNCTION finance.ledger_summary(uuid,date,date) OWNER TO tellus_ledger_owner;
+ALTER FUNCTION finance.ledger_trial_balance(uuid,date,date) OWNER TO tellus_ledger_owner;
+ALTER FUNCTION finance.ledger_general_ledger(uuid,date,date,text) OWNER TO tellus_ledger_owner;
+ALTER FUNCTION finance.ledger_submit_adjustment(uuid,uuid,date,jsonb) OWNER TO tellus_ledger_owner;
+ALTER FUNCTION finance.ledger_approve_adjustment(uuid,uuid) OWNER TO tellus_ledger_owner;
+ALTER FUNCTION finance.ledger_submit_reversal(uuid,uuid,date) OWNER TO tellus_ledger_owner;
+GRANT UPDATE (checker_role) ON finance.journals TO tellus_ledger_owner;
+GRANT USAGE ON SCHEMA finance TO tellus_ledger_client;
 GRANT EXECUTE ON FUNCTION finance.ledger_general_ledger(uuid,date,date,text),
     finance.ledger_trial_balance(uuid,date,date),finance.ledger_summary(uuid,date,date),
     finance.ledger_submit_adjustment(uuid,uuid,date,jsonb),finance.ledger_approve_adjustment(uuid,uuid),
-    finance.ledger_submit_reversal(uuid,uuid,date) TO pitchgo_ledger_client;
+    finance.ledger_submit_reversal(uuid,uuid,date) TO tellus_ledger_client;
 

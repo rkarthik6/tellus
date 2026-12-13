@@ -1,5 +1,5 @@
 -- Admin web phase 7, finance (ADM-051 to ADM-065). Read-only: no live refunds, payouts or settlements.
--- SECURITY DEFINER gateways owned by pitchgo_admin_owner; every one requires finance:view.
+-- SECURITY DEFINER gateways owned by tellus_admin_owner; every one requires finance:view.
 -- Finance configuration (commission, GST, TCS/TDS, place of supply, policy switches) is maker-checker by
 -- PostgreSQL login (finance branch, 0031/0032) and is only shown here, never written.
 -- Invoices, credit notes, tax summary and per-owner commission earnings reuse the 0032 gateways
@@ -7,13 +7,13 @@
 -- settlements, reconciliation and the ledger.
 
 -- 1. Read access for the gateway owner (SELECT only).
-GRANT USAGE ON SCHEMA master TO pitchgo_admin_owner;
+GRANT USAGE ON SCHEMA master TO tellus_admin_owner;
 GRANT SELECT ON finance.payment_events, finance.refund_requests, finance.approvals, finance.commission_rules,
   finance.commission_agreements, finance.commission_agreement_versions, finance.policy_switches, finance.withholding_rates,
   finance.tax_rate_versions, finance.place_of_supply_rules, finance.settlements, finance.settlement_lines, finance.payouts,
   finance.payout_accounts, finance.payout_account_changes, finance.reconciliation_runs, finance.reconciliation_items,
   finance.journals, finance.journal_lines, finance.accounts, finance.ledger_periods, master.tax_categories
-TO pitchgo_admin_owner;
+TO tellus_admin_owner;
 
 DO $$
 DECLARE t text;
@@ -23,7 +23,7 @@ BEGIN
    'finance.tax_rate_versions','finance.place_of_supply_rules','finance.settlements','finance.settlement_lines','finance.payouts',
    'finance.payout_accounts','finance.payout_account_changes','finance.reconciliation_runs','finance.reconciliation_items',
    'finance.journals','finance.journal_lines','finance.accounts','finance.ledger_periods','master.tax_categories'] LOOP
-   EXECUTE format('CREATE POLICY admin_finance_read ON %s FOR SELECT TO pitchgo_admin_owner USING (true)', t);
+   EXECUTE format('CREATE POLICY admin_finance_read ON %s FOR SELECT TO tellus_admin_owner USING (true)', t);
  END LOOP;
 END $$;
 
@@ -113,7 +113,7 @@ BEGIN
  RETURN v;
 END $$;
 
--- 3. Gateways callable by pitchgo_app.
+-- 3. Gateways callable by tellus_app.
 
 -- ADM-051. Money summary for orders whose booking was created in the range (India dates, default 30 days).
 CREATE FUNCTION operations.admin_fin_overview(p_from date, p_to date) RETURNS jsonb
@@ -467,7 +467,7 @@ DECLARE f regprocedure;
 BEGIN
  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
           WHERE n.nspname = 'operations' AND p.proname LIKE 'admin\_fin\_%' ESCAPE '\' LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_admin_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_admin_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
 END $$;
@@ -476,4 +476,4 @@ GRANT EXECUTE ON FUNCTION operations.admin_fin_overview(date, date), operations.
   operations.admin_fin_approvals(text), operations.admin_fin_config(), operations.admin_fin_settlements(text, int, int),
   operations.admin_fin_settlement(uuid), operations.admin_fin_reconciliation(uuid, int, int), operations.admin_fin_ledger(uuid, date, date),
   operations.admin_fin_owners()
-TO pitchgo_app;
+TO tellus_app;

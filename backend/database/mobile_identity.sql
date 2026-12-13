@@ -5,29 +5,29 @@
 -- iam.sessions (kind MOBILE).
 --
 -- Security model:
---  * The API keeps a single runtime role, pitchgo_app, so connection pooling works.
+--  * The API keeps a single runtime role, tellus_app, so connection pooling works.
 --  * Each request transaction calls iam.mobile_bind(<sha256 of the bearer token>). If the
 --    session is live it sets two transaction-local settings:
 --      app.session_digest  read by iam.session_actor(), which every customer RLS policy uses
 --      app.actor_id        read by the booking gateways (reservation.tx_actor, booking_r9.sql)
 --  * Customer policies resolve the actor from the token digest through iam.session_actor(),
---    which re-checks the session on every statement. pitchgo_app cannot read other customers'
+--    which re-checks the session on every statement. tellus_app cannot read other customers'
 --    MOBILE session digests, so a compromised API process cannot act as a customer without
 --    that customer's token (unlike setting app.actor_id alone).
 --  * Sign-in, refresh and deletion need rows the caller can't see yet, so they run as
---    SECURITY DEFINER gateways owned by pitchgo_identity_owner: NOLOGIN, no superuser, no
---    BYPASSRLS, no members (same pattern as pitchgo_booking_owner in booking_r9.sql).
+--    SECURITY DEFINER gateways owned by tellus_identity_owner: NOLOGIN, no superuser, no
+--    BYPASSRLS, no members (same pattern as tellus_booking_owner in booking_r9.sql).
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_identity_owner') THEN
-   CREATE ROLE pitchgo_identity_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_identity_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_identity_owner') THEN
+   CREATE ROLE tellus_identity_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_identity_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_identity_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_identity_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_identity_owner') THEN
-   RAISE EXCEPTION 'pitchgo_identity_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_identity_owner') THEN
+   RAISE EXCEPTION 'tellus_identity_owner must have no members';
  END IF;
 END $$;
 
@@ -54,26 +54,26 @@ ALTER TABLE compliance.privacy_requests
   ADD CONSTRAINT privacy_request_status CHECK (status IN ('PENDING','IN_PROGRESS','COMPLETED','REJECTED'));
 
 -- 2. Owner privileges (explicit table grants plus policies scoped TO the owner only).
-GRANT USAGE ON SCHEMA iam, compliance TO pitchgo_identity_owner;
-GRANT SELECT, INSERT, UPDATE(status) ON iam.users TO pitchgo_identity_owner;
-GRANT SELECT, INSERT ON iam.user_profiles TO pitchgo_identity_owner;
+GRANT USAGE ON SCHEMA iam, compliance TO tellus_identity_owner;
+GRANT SELECT, INSERT, UPDATE(status) ON iam.users TO tellus_identity_owner;
+GRANT SELECT, INSERT ON iam.user_profiles TO tellus_identity_owner;
 -- UPDATE(revoked_at) on every kind: the iam.users status trigger revokes all of a user's sessions.
-GRANT SELECT, INSERT, DELETE, UPDATE(revoked_at) ON iam.sessions TO pitchgo_identity_owner;
-GRANT INSERT ON iam.account_status_history TO pitchgo_identity_owner;
-GRANT INSERT ON compliance.privacy_requests, compliance.deletion_requests TO pitchgo_identity_owner;
+GRANT SELECT, INSERT, DELETE, UPDATE(revoked_at) ON iam.sessions TO tellus_identity_owner;
+GRANT INSERT ON iam.account_status_history TO tellus_identity_owner;
+GRANT INSERT ON compliance.privacy_requests, compliance.deletion_requests TO tellus_identity_owner;
 
-CREATE POLICY identity_owner_all ON iam.users FOR SELECT TO pitchgo_identity_owner USING (true);
-CREATE POLICY identity_owner_insert ON iam.users FOR INSERT TO pitchgo_identity_owner WITH CHECK (status='ACTIVE');
-CREATE POLICY identity_owner_update ON iam.users FOR UPDATE TO pitchgo_identity_owner USING (true) WITH CHECK (true);
-CREATE POLICY identity_owner_all ON iam.user_profiles FOR SELECT TO pitchgo_identity_owner USING (true);
-CREATE POLICY identity_owner_insert ON iam.user_profiles FOR INSERT TO pitchgo_identity_owner WITH CHECK (true);
-CREATE POLICY identity_owner_all ON iam.sessions FOR SELECT TO pitchgo_identity_owner USING (true);
-CREATE POLICY identity_owner_insert ON iam.sessions FOR INSERT TO pitchgo_identity_owner WITH CHECK (kind='MOBILE');
-CREATE POLICY identity_owner_update ON iam.sessions FOR UPDATE TO pitchgo_identity_owner USING (true) WITH CHECK (true);
-CREATE POLICY identity_owner_delete ON iam.sessions FOR DELETE TO pitchgo_identity_owner USING (kind='MOBILE');
-CREATE POLICY identity_owner_insert ON iam.account_status_history FOR INSERT TO pitchgo_identity_owner WITH CHECK (true);
-CREATE POLICY identity_owner_insert ON compliance.privacy_requests FOR INSERT TO pitchgo_identity_owner WITH CHECK (true);
-CREATE POLICY identity_owner_insert ON compliance.deletion_requests FOR INSERT TO pitchgo_identity_owner WITH CHECK (true);
+CREATE POLICY identity_owner_all ON iam.users FOR SELECT TO tellus_identity_owner USING (true);
+CREATE POLICY identity_owner_insert ON iam.users FOR INSERT TO tellus_identity_owner WITH CHECK (status='ACTIVE');
+CREATE POLICY identity_owner_update ON iam.users FOR UPDATE TO tellus_identity_owner USING (true) WITH CHECK (true);
+CREATE POLICY identity_owner_all ON iam.user_profiles FOR SELECT TO tellus_identity_owner USING (true);
+CREATE POLICY identity_owner_insert ON iam.user_profiles FOR INSERT TO tellus_identity_owner WITH CHECK (true);
+CREATE POLICY identity_owner_all ON iam.sessions FOR SELECT TO tellus_identity_owner USING (true);
+CREATE POLICY identity_owner_insert ON iam.sessions FOR INSERT TO tellus_identity_owner WITH CHECK (kind='MOBILE');
+CREATE POLICY identity_owner_update ON iam.sessions FOR UPDATE TO tellus_identity_owner USING (true) WITH CHECK (true);
+CREATE POLICY identity_owner_delete ON iam.sessions FOR DELETE TO tellus_identity_owner USING (kind='MOBILE');
+CREATE POLICY identity_owner_insert ON iam.account_status_history FOR INSERT TO tellus_identity_owner WITH CHECK (true);
+CREATE POLICY identity_owner_insert ON compliance.privacy_requests FOR INSERT TO tellus_identity_owner WITH CHECK (true);
+CREATE POLICY identity_owner_insert ON compliance.deletion_requests FOR INSERT TO tellus_identity_owner WITH CHECK (true);
 
 -- 3. Actor resolution.
 CREATE FUNCTION iam.session_actor() RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -174,37 +174,37 @@ BEGIN
  RETURN request;
 END $$;
 
-ALTER FUNCTION iam.session_actor() OWNER TO pitchgo_identity_owner;
-ALTER FUNCTION iam.mobile_bind(text) OWNER TO pitchgo_identity_owner;
-ALTER FUNCTION iam.mobile_sign_in(text,uuid,text,text,text,integer) OWNER TO pitchgo_identity_owner;
-ALTER FUNCTION iam.mobile_refresh(text,text,uuid,text,text,text,integer) OWNER TO pitchgo_identity_owner;
-ALTER FUNCTION iam.mobile_request_deletion(text,text) OWNER TO pitchgo_identity_owner;
+ALTER FUNCTION iam.session_actor() OWNER TO tellus_identity_owner;
+ALTER FUNCTION iam.mobile_bind(text) OWNER TO tellus_identity_owner;
+ALTER FUNCTION iam.mobile_sign_in(text,uuid,text,text,text,integer) OWNER TO tellus_identity_owner;
+ALTER FUNCTION iam.mobile_refresh(text,text,uuid,text,text,text,integer) OWNER TO tellus_identity_owner;
+ALTER FUNCTION iam.mobile_request_deletion(text,text) OWNER TO tellus_identity_owner;
 REVOKE ALL ON FUNCTION iam.mobile_validate(text,text,text,text,integer), iam.session_actor(), iam.mobile_bind(text),
   iam.mobile_sign_in(text,uuid,text,text,text,integer), iam.mobile_refresh(text,text,uuid,text,text,text,integer),
   iam.mobile_request_deletion(text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION iam.mobile_validate(text,text,text,text,integer) TO pitchgo_identity_owner;
+GRANT EXECUTE ON FUNCTION iam.mobile_validate(text,text,text,text,integer) TO tellus_identity_owner;
 
 -- 5. Runtime role: customer rows through the session actor only.
 DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
   GRANT EXECUTE ON FUNCTION iam.session_actor(), iam.mobile_bind(text),
     iam.mobile_sign_in(text,uuid,text,text,text,integer), iam.mobile_refresh(text,text,uuid,text,text,text,integer),
-    iam.mobile_request_deletion(text,text) TO pitchgo_app;
-  GRANT SELECT ON iam.user_profiles TO pitchgo_app;
-  GRANT UPDATE(player_type, preferred_format, home_city, selected_city, updated_at) ON iam.user_profiles TO pitchgo_app;
+    iam.mobile_request_deletion(text,text) TO tellus_app;
+  GRANT SELECT ON iam.user_profiles TO tellus_app;
+  GRANT UPDATE(player_type, preferred_format, home_city, selected_city, updated_at) ON iam.user_profiles TO tellus_app;
   -- iam.users SELECT and UPDATE(display_name, phone), and iam.sessions SELECT and
   -- UPDATE(last_active_at, revoked_at), were granted by admin_auth.sql.
 
-  CREATE POLICY mobile_self_read ON iam.users FOR SELECT TO pitchgo_app USING (id=(SELECT iam.session_actor()));
-  CREATE POLICY mobile_self_update ON iam.users FOR UPDATE TO pitchgo_app
+  CREATE POLICY mobile_self_read ON iam.users FOR SELECT TO tellus_app USING (id=(SELECT iam.session_actor()));
+  CREATE POLICY mobile_self_update ON iam.users FOR UPDATE TO tellus_app
     USING (id=(SELECT iam.session_actor())) WITH CHECK (id=(SELECT iam.session_actor()));
-  CREATE POLICY mobile_self_read ON iam.user_profiles FOR SELECT TO pitchgo_app USING (user_id=(SELECT iam.session_actor()));
-  CREATE POLICY mobile_self_update ON iam.user_profiles FOR UPDATE TO pitchgo_app
+  CREATE POLICY mobile_self_read ON iam.user_profiles FOR SELECT TO tellus_app USING (user_id=(SELECT iam.session_actor()));
+  CREATE POLICY mobile_self_update ON iam.user_profiles FOR UPDATE TO tellus_app
     USING (user_id=(SELECT iam.session_actor())) WITH CHECK (user_id=(SELECT iam.session_actor()));
-  CREATE POLICY mobile_self_read ON iam.sessions FOR SELECT TO pitchgo_app
+  CREATE POLICY mobile_self_read ON iam.sessions FOR SELECT TO tellus_app
     USING (kind='MOBILE' AND user_id=(SELECT iam.session_actor()));
   -- WITH CHECK omits the actor: revoking the caller's own session ends that actor mid-statement.
-  CREATE POLICY mobile_self_update ON iam.sessions FOR UPDATE TO pitchgo_app
+  CREATE POLICY mobile_self_update ON iam.sessions FOR UPDATE TO tellus_app
     USING (kind='MOBILE' AND user_id=(SELECT iam.session_actor())) WITH CHECK (kind='MOBILE');
  END IF;
 END $$;

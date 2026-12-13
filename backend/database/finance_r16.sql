@@ -12,13 +12,13 @@
 -- 1. Roles.
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_tax_owner') THEN
-  CREATE ROLE pitchgo_tax_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_tax_owner') THEN
+  CREATE ROLE tellus_tax_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
  END IF;
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_finance_config') THEN
-  CREATE ROLE pitchgo_finance_config NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_finance_config') THEN
+  CREATE ROLE tellus_finance_config NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
  END IF;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('pitchgo_tax_owner','pitchgo_finance_config')
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('tellus_tax_owner','tellus_finance_config')
             AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
   RAISE EXCEPTION 'unsafe finance tax role';
  END IF;
@@ -1347,21 +1347,21 @@ BEGIN
  END LOOP;
 END $$;
 
-GRANT USAGE ON SCHEMA finance, organization, reservation, master, iam, venue TO pitchgo_tax_owner;
+GRANT USAGE ON SCHEMA finance, organization, reservation, master, iam, venue TO tellus_tax_owner;
 GRANT SELECT ON finance.policy_switches, finance.platform_tax_profiles, finance.place_of_supply_rules, finance.payments,
   finance.payment_orders, finance.payment_allocations, finance.refunds, organization.organizations, organization.tax_registrations,
   organization.members, reservation.bookings, reservation.match_sessions, venue.playing_areas, venue.ground_addresses,
-  master.cities, master.states, master.tax_categories, iam.users TO pitchgo_tax_owner;
+  master.cities, master.states, master.tax_categories, iam.users TO tellus_tax_owner;
 GRANT SELECT, INSERT, UPDATE (approved_by, approved_at, effective_to) ON finance.tax_rate_versions, finance.withholding_rates,
-  finance.commission_agreement_versions TO pitchgo_tax_owner;
-GRANT SELECT, INSERT ON finance.commission_agreements TO pitchgo_tax_owner;
-GRANT UPDATE (name) ON finance.commission_agreements TO pitchgo_tax_owner; -- row lock for version numbering only
-GRANT UPDATE (approved_by, approved_at) ON finance.place_of_supply_rules TO pitchgo_tax_owner;
+  finance.commission_agreement_versions TO tellus_tax_owner;
+GRANT SELECT, INSERT ON finance.commission_agreements TO tellus_tax_owner;
+GRANT UPDATE (name) ON finance.commission_agreements TO tellus_tax_owner; -- row lock for version numbering only
+GRANT UPDATE (approved_by, approved_at) ON finance.place_of_supply_rules TO tellus_tax_owner;
 GRANT SELECT, INSERT ON finance.booking_financial_snapshots, finance.commissions, finance.tax_lines, finance.invoices,
-  finance.invoice_lines, finance.document_events TO pitchgo_tax_owner;
+  finance.invoice_lines, finance.document_events TO tellus_tax_owner;
 GRANT SELECT, INSERT, UPDATE (status, note_number, sequence_number, financial_year, supplier_key, issued_at, checker_role)
-  ON finance.credit_notes TO pitchgo_tax_owner;
-GRANT SELECT, INSERT, UPDATE (last_number) ON finance.document_sequences TO pitchgo_tax_owner;
+  ON finance.credit_notes TO tellus_tax_owner;
+GRANT SELECT, INSERT, UPDATE (last_number) ON finance.document_sequences TO tellus_tax_owner;
 
 DO $$
 DECLARE t text;
@@ -1372,43 +1372,43 @@ BEGIN
    'finance.invoices','finance.invoice_lines','finance.credit_notes','finance.payments','finance.payment_orders','finance.payment_allocations',
    'finance.refunds','organization.organizations','organization.members','reservation.bookings','reservation.match_sessions',
    'venue.playing_areas','venue.ground_addresses','master.cities','master.states','master.tax_categories','iam.users'] LOOP
-  EXECUTE format('CREATE POLICY tax_owner_all ON %s TO pitchgo_tax_owner USING (true) WITH CHECK (true)', t);
+  EXECUTE format('CREATE POLICY tax_owner_all ON %s TO tellus_tax_owner USING (true) WITH CHECK (true)', t);
  END LOOP;
 END $$;
 
 -- The ledger owner (refund hook) reads snapshots and invoices; the admin owner reads documents.
-GRANT SELECT ON finance.booking_financial_snapshots, finance.invoices, finance.credit_notes TO pitchgo_ledger_owner;
-CREATE POLICY ledger_owner_snapshots ON finance.booking_financial_snapshots FOR SELECT TO pitchgo_ledger_owner USING (true);
-CREATE POLICY ledger_owner_invoices ON finance.invoices FOR SELECT TO pitchgo_ledger_owner USING (true);
-CREATE POLICY ledger_owner_notes ON finance.credit_notes FOR SELECT TO pitchgo_ledger_owner USING (true);
-GRANT SELECT ON finance.booking_financial_snapshots, finance.invoices, finance.invoice_lines, finance.credit_notes TO pitchgo_admin_owner;
-CREATE POLICY admin_access_read ON finance.booking_financial_snapshots FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.invoices FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.invoice_lines FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.credit_notes FOR SELECT TO pitchgo_admin_owner USING (true);
+GRANT SELECT ON finance.booking_financial_snapshots, finance.invoices, finance.credit_notes TO tellus_ledger_owner;
+CREATE POLICY ledger_owner_snapshots ON finance.booking_financial_snapshots FOR SELECT TO tellus_ledger_owner USING (true);
+CREATE POLICY ledger_owner_invoices ON finance.invoices FOR SELECT TO tellus_ledger_owner USING (true);
+CREATE POLICY ledger_owner_notes ON finance.credit_notes FOR SELECT TO tellus_ledger_owner USING (true);
+GRANT SELECT ON finance.booking_financial_snapshots, finance.invoices, finance.invoice_lines, finance.credit_notes TO tellus_admin_owner;
+CREATE POLICY admin_access_read ON finance.booking_financial_snapshots FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.invoices FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.invoice_lines FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.credit_notes FOR SELECT TO tellus_admin_owner USING (true);
 
-ALTER FUNCTION finance.fin_propose_tax_rate(text,text,integer,date,date,text) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_propose_withholding(text,integer,date,date,text) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_propose_commission(uuid,text,integer,bigint,text,text,timestamptz,timestamptz) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_approve_config(text,uuid) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_approve_place_of_supply(text) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_snapshot_booking(uuid,uuid) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_issue_booking_invoice(uuid,uuid) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_issue_commission_invoice(uuid,uuid) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_issue_refund_notes(uuid,uuid,bigint) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_log(uuid,text,uuid,text,text,uuid,jsonb) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.fin_draft_note(uuid,uuid,text,bigint,uuid,text) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.tx_customer_documents(uuid) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.tx_customer_document(uuid,uuid) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.tx_owner_member(uuid) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.tx_owner_documents(uuid,date,date,int,int) OWNER TO pitchgo_tax_owner;
-ALTER FUNCTION finance.tx_owner_document(uuid,uuid) OWNER TO pitchgo_tax_owner;
+ALTER FUNCTION finance.fin_propose_tax_rate(text,text,integer,date,date,text) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_propose_withholding(text,integer,date,date,text) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_propose_commission(uuid,text,integer,bigint,text,text,timestamptz,timestamptz) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_approve_config(text,uuid) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_approve_place_of_supply(text) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_snapshot_booking(uuid,uuid) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_issue_booking_invoice(uuid,uuid) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_issue_commission_invoice(uuid,uuid) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_issue_refund_notes(uuid,uuid,bigint) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_log(uuid,text,uuid,text,text,uuid,jsonb) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.fin_draft_note(uuid,uuid,text,bigint,uuid,text) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.tx_customer_documents(uuid) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.tx_customer_document(uuid,uuid) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.tx_owner_member(uuid) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.tx_owner_documents(uuid,date,date,int,int) OWNER TO tellus_tax_owner;
+ALTER FUNCTION finance.tx_owner_document(uuid,uuid) OWNER TO tellus_tax_owner;
 -- Approving a manual note posts to the ledger, so it belongs to the ledger owner.
-ALTER FUNCTION finance.fin_approve_note(uuid,uuid) OWNER TO pitchgo_ledger_owner;
-ALTER FUNCTION operations.admin_finance_documents(uuid,text,date,date,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_finance_document(uuid,uuid,boolean) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_finance_tax_summary(uuid,date,date) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_finance_commissions(uuid,date,date,int,int) OWNER TO pitchgo_admin_owner;
+ALTER FUNCTION finance.fin_approve_note(uuid,uuid) OWNER TO tellus_ledger_owner;
+ALTER FUNCTION operations.admin_finance_documents(uuid,text,date,date,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_finance_document(uuid,uuid,boolean) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_finance_tax_summary(uuid,date,date) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_finance_commissions(uuid,date,date,int,int) OWNER TO tellus_admin_owner;
 
 DO $$
 DECLARE signature regprocedure;
@@ -1431,37 +1431,37 @@ GRANT EXECUTE ON FUNCTION finance.fin_switch(text), finance.fin_next_number(text
   finance.fin_insert_note(uuid,uuid,text,bigint,uuid,uuid,text,text), finance.fin_number_note(uuid,uuid,name),
   finance.fin_document_json(uuid,uuid), finance.fin_log(uuid,text,uuid,text,text,uuid,jsonb),
   finance.fin_snapshot_booking(uuid,uuid), finance.fin_issue_commission_invoice(uuid,uuid)
-  TO pitchgo_tax_owner, pitchgo_ledger_owner;
-GRANT EXECUTE ON FUNCTION finance.fin_issue_refund_notes(uuid,uuid,bigint) TO pitchgo_ledger_owner;
-GRANT EXECUTE ON FUNCTION finance.ledger_require(uuid,text) TO pitchgo_tax_owner;
-GRANT EXECUTE ON FUNCTION reservation.tx_actor() TO pitchgo_tax_owner;
-GRANT EXECUTE ON FUNCTION finance.fin_document_json(uuid,uuid), finance.fin_log(uuid,text,uuid,text,text,uuid,jsonb) TO pitchgo_admin_owner;
-GRANT EXECUTE ON FUNCTION operations.admin_range(date,date,int,int), operations.ist_date(timestamptz) TO pitchgo_admin_owner;
+  TO tellus_tax_owner, tellus_ledger_owner;
+GRANT EXECUTE ON FUNCTION finance.fin_issue_refund_notes(uuid,uuid,bigint) TO tellus_ledger_owner;
+GRANT EXECUTE ON FUNCTION finance.ledger_require(uuid,text) TO tellus_tax_owner;
+GRANT EXECUTE ON FUNCTION reservation.tx_actor() TO tellus_tax_owner;
+GRANT EXECUTE ON FUNCTION finance.fin_document_json(uuid,uuid), finance.fin_log(uuid,text,uuid,text,text,uuid,jsonb) TO tellus_admin_owner;
+GRANT EXECUTE ON FUNCTION operations.admin_range(date,date,int,int), operations.ist_date(timestamptz) TO tellus_admin_owner;
 -- Ledger owner writes the note posting.
-GRANT UPDATE (status, note_number, sequence_number, financial_year, supplier_key, issued_at, checker_role) ON finance.credit_notes TO pitchgo_ledger_owner;
-GRANT SELECT, INSERT, UPDATE (last_number) ON finance.document_sequences TO pitchgo_ledger_owner;
-GRANT INSERT ON finance.document_events TO pitchgo_ledger_owner;
-GRANT SELECT ON finance.policy_switches TO pitchgo_ledger_owner;
-CREATE POLICY ledger_owner_note_update ON finance.credit_notes FOR UPDATE TO pitchgo_ledger_owner USING (true) WITH CHECK (true);
-CREATE POLICY ledger_owner_sequences ON finance.document_sequences TO pitchgo_ledger_owner USING (true) WITH CHECK (true);
-CREATE POLICY ledger_owner_events ON finance.document_events FOR INSERT TO pitchgo_ledger_owner WITH CHECK (true);
-CREATE POLICY ledger_owner_switches ON finance.policy_switches FOR SELECT TO pitchgo_ledger_owner USING (true);
+GRANT UPDATE (status, note_number, sequence_number, financial_year, supplier_key, issued_at, checker_role) ON finance.credit_notes TO tellus_ledger_owner;
+GRANT SELECT, INSERT, UPDATE (last_number) ON finance.document_sequences TO tellus_ledger_owner;
+GRANT INSERT ON finance.document_events TO tellus_ledger_owner;
+GRANT SELECT ON finance.policy_switches TO tellus_ledger_owner;
+CREATE POLICY ledger_owner_note_update ON finance.credit_notes FOR UPDATE TO tellus_ledger_owner USING (true) WITH CHECK (true);
+CREATE POLICY ledger_owner_sequences ON finance.document_sequences TO tellus_ledger_owner USING (true) WITH CHECK (true);
+CREATE POLICY ledger_owner_events ON finance.document_events FOR INSERT TO tellus_ledger_owner WITH CHECK (true);
+CREATE POLICY ledger_owner_switches ON finance.policy_switches FOR SELECT TO tellus_ledger_owner USING (true);
 
--- Configuration makers and checkers (database logins granted pitchgo_finance_config).
-GRANT USAGE ON SCHEMA finance TO pitchgo_finance_config;
+-- Configuration makers and checkers (database logins granted tellus_finance_config).
+GRANT USAGE ON SCHEMA finance TO tellus_finance_config;
 GRANT EXECUTE ON FUNCTION finance.fin_propose_tax_rate(text,text,integer,date,date,text), finance.fin_propose_withholding(text,integer,date,date,text),
   finance.fin_propose_commission(uuid,text,integer,bigint,text,text,timestamptz,timestamptz), finance.fin_approve_config(text,uuid),
-  finance.fin_approve_place_of_supply(text) TO pitchgo_finance_config;
+  finance.fin_approve_place_of_supply(text) TO tellus_finance_config;
 -- Ledger clients (maker/checker logins from Checkpoint 3) draft and approve manual notes.
-GRANT EXECUTE ON FUNCTION finance.fin_draft_note(uuid,uuid,text,bigint,uuid,text), finance.fin_approve_note(uuid,uuid) TO pitchgo_ledger_client;
+GRANT EXECUTE ON FUNCTION finance.fin_draft_note(uuid,uuid,text,bigint,uuid,text), finance.fin_approve_note(uuid,uuid) TO tellus_ledger_client;
 
 -- The runtime role reaches documents only through the gateways.
 DO $$
 BEGIN
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
   GRANT EXECUTE ON FUNCTION operations.admin_finance_documents(uuid,text,date,date,int,int), operations.admin_finance_document(uuid,uuid,boolean),
     operations.admin_finance_tax_summary(uuid,date,date), operations.admin_finance_commissions(uuid,date,date,int,int),
     finance.tx_customer_documents(uuid), finance.tx_customer_document(uuid,uuid),
-    finance.tx_owner_documents(uuid,date,date,int,int), finance.tx_owner_document(uuid,uuid) TO pitchgo_app;
+    finance.tx_owner_documents(uuid,date,date,int,int), finance.tx_owner_document(uuid,uuid) TO tellus_app;
  END IF;
 END $$;

@@ -26,17 +26,17 @@ from app.db import engine
 from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1/admin/auth', tags=['admin auth'])
-log = logging.getLogger('pitchgo.admin_auth')
+log = logging.getLogger('tellus.admin_auth')
 # Per client IP, shared by the unauthenticated endpoints (login, MFA, forgot, reset).
-ip_limit = Depends(limit('admin_auth', 'PITCHGO_RATE_ADMIN_AUTH', '30/300'))
+ip_limit = Depends(limit('admin_auth', 'TELLUS_RATE_ADMIN_AUTH', '30/300'))
 bearer = HTTPBearer(auto_error=False)
-ADMIN_COOKIE = '__Host-pitchgo_admin'
-# From PITCHGO_ADMIN_WEB_ORIGINS; localhost:5173/5174 by default in local/test only (CR-031).
+ADMIN_COOKIE = '__Host-tellus_admin'
+# From TELLUS_ADMIN_WEB_ORIGINS; localhost:5173/5174 by default in local/test only (CR-031).
 ADMIN_WEB_ORIGINS = runtime_profile.admin_web_origins()
 
 def _require_admin_web(request: Request) -> None:
     if (request.headers.get('origin') not in ADMIN_WEB_ORIGINS
-            or request.headers.get('x-pitchgo-admin-request') != '1'):
+            or request.headers.get('x-tellus-admin-request') != '1'):
         raise HTTPException(403, 'Admin browser request rejected')
 
 ADMIN_ROLES = ('SUPER_ADMIN', 'OPERATIONS_ADMIN', 'VERIFICATION_ADMIN', 'FINANCE_ADMIN', 'SUPPORT_ADMIN', 'MARKETING_ADMIN', 'SECURITY_ADMIN', 'AUDITOR')
@@ -322,7 +322,7 @@ def login(body: LoginBody, request: Request, _rl=ip_limit):
 
 @router.post('/mfa/verify')
 def verify_mfa(body: MfaBody, request: Request, response: Response, _rl=ip_limit):
-    browser = 'origin' in request.headers or 'x-pitchgo-admin-request' in request.headers
+    browser = 'origin' in request.headers or 'x-tellus-admin-request' in request.headers
     if browser or not runtime_profile.dev_auth_allowed():
         _require_admin_web(request)
         browser = True

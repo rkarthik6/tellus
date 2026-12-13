@@ -1,12 +1,12 @@
 -- Admin web bookings, remaining phase 6 screens (ADM-047, 048, 049). Read-only.
--- Same model as admin_bookings.sql: SECURITY DEFINER gateways owned by pitchgo_admin_owner, permission
+-- Same model as admin_bookings.sql: SECURITY DEFINER gateways owned by tellus_admin_owner, permission
 -- checked in the database. No booking is changed here; admins never bypass the booking engine.
 -- Customers reschedule themselves (same ground only); owners' staff create manual bookings.
 
 -- 1. Read access for the gateway owner (SELECT only).
-GRANT SELECT ON reservation.manual_booking_details, reservation.maintenance_blocks TO pitchgo_admin_owner;
-CREATE POLICY admin_access_read ON reservation.manual_booking_details FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.maintenance_blocks FOR SELECT TO pitchgo_admin_owner USING (true);
+GRANT SELECT ON reservation.manual_booking_details, reservation.maintenance_blocks TO tellus_admin_owner;
+CREATE POLICY admin_access_read ON reservation.manual_booking_details FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.maintenance_blocks FOR SELECT TO tellus_admin_owner USING (true);
 
 -- 2. Helpers (owner only).
 CREATE FUNCTION operations.admin_page_limit(p_limit int) RETURNS int LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
@@ -31,7 +31,7 @@ LANGUAGE sql STABLE SET search_path=pg_catalog AS $$
  WHERE s.organization_id = p_org AND s.id = p_session
 $$;
 
--- 3. Gateways callable by pitchgo_app.
+-- 3. Gateways callable by tellus_app.
 
 -- ADM-047. Reschedules customers made through the booking engine (same ground only), newest slot first.
 -- reservation.reschedules records no timestamp, so rows are ordered by the new slot's start.
@@ -201,16 +201,16 @@ BEGIN
 END $$;
 
 -- 4. Ownership and execute rights.
-ALTER FUNCTION operations.admin_page_limit(int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_search_pattern(text) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_session_json(uuid, uuid) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_reschedules(text, int, int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_manual_bookings(text, int, int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_conflict_check(text, text, text, text, bigint, jsonb) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_booking_conflicts() OWNER TO pitchgo_admin_owner;
+ALTER FUNCTION operations.admin_page_limit(int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_search_pattern(text) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_session_json(uuid, uuid) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_reschedules(text, int, int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_manual_bookings(text, int, int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_conflict_check(text, text, text, text, bigint, jsonb) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_booking_conflicts() OWNER TO tellus_admin_owner;
 REVOKE ALL ON FUNCTION operations.admin_page_limit(int), operations.admin_search_pattern(text),
   operations.admin_session_json(uuid, uuid), operations.admin_reschedules(text, int, int),
   operations.admin_manual_bookings(text, int, int), operations.admin_booking_conflicts(),
   operations.admin_conflict_check(text, text, text, text, bigint, jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION operations.admin_reschedules(text, int, int), operations.admin_manual_bookings(text, int, int),
-  operations.admin_booking_conflicts() TO pitchgo_app;
+  operations.admin_booking_conflicts() TO tellus_app;

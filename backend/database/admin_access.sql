@@ -1,62 +1,62 @@
 -- Admin web data access (docs/roadmap-after-mobile-freeze.md, stage 5 slice 5.1).
 --
--- Security model (same pattern as pitchgo_booking_owner in booking_r9.sql and
--- pitchgo_identity_owner in mobile_identity.sql):
---  * The API connects as pitchgo_app. For every admin data request it opens one transaction and
+-- Security model (same pattern as tellus_booking_owner in booking_r9.sql and
+-- tellus_identity_owner in mobile_identity.sql):
+--  * The API connects as tellus_app. For every admin data request it opens one transaction and
 --    runs set_config('app.admin_session_digest', <sha256 of the bearer token>, true), after
 --    app.admin_auth_api.current_admin has validated the session (expiry, revocation, idle time).
---  * pitchgo_app still cannot read customer, booking or finance rows. It may only EXECUTE the
+--  * tellus_app still cannot read customer, booking or finance rows. It may only EXECUTE the
 --    operations.admin_* gateways below. They are SECURITY DEFINER and owned by
---    pitchgo_admin_owner: NOLOGIN, no superuser, no BYPASSRLS, no members, SELECT only plus
+--    tellus_admin_owner: NOLOGIN, no superuser, no BYPASSRLS, no members, SELECT only plus
 --    INSERT of 'admin.%' audit rows.
 --  * Every gateway resolves the admin from the bound session digest (iam.admin_actor) and checks
 --    the permission inside the database (iam.admin_require). An API bug cannot skip the check.
 --  * Gateways that reveal personal data write their own audit row in the same transaction.
---  * Accepted risk, unchanged from admin_auth.sql: pitchgo_app can read ADMIN_WEB session
+--  * Accepted risk, unchanged from admin_auth.sql: tellus_app can read ADMIN_WEB session
 --    digests (it needs them to authenticate), so a compromised API process could bind any live
 --    admin session. Moving digest lookup into a definer function is tracked for stage 11.
 -- Read-only: this migration adds no tables or columns.
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_admin_owner') THEN
-   CREATE ROLE pitchgo_admin_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_admin_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_admin_owner') THEN
+   CREATE ROLE tellus_admin_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_admin_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_admin_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_admin_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_admin_owner') THEN
-   RAISE EXCEPTION 'pitchgo_admin_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_admin_owner') THEN
+   RAISE EXCEPTION 'tellus_admin_owner must have no members';
  END IF;
 END $$;
 
 -- 1. Read privileges for the gateway owner. Policies are row-unrestricted on purpose: the
 --    permission check happens per gateway, and customer rows are what admins look after.
-GRANT USAGE ON SCHEMA iam, operations, reservation, venue, organization, finance TO pitchgo_admin_owner;
+GRANT USAGE ON SCHEMA iam, operations, reservation, venue, organization, finance TO tellus_admin_owner;
 GRANT SELECT ON iam.users, iam.roles, iam.user_roles, iam.role_permissions, iam.permissions, iam.sessions,
   reservation.bookings, reservation.match_sessions, venue.grounds, venue.playing_areas,
   organization.organizations, finance.payments, finance.refunds, finance.payment_orders,
-  finance.payment_allocations TO pitchgo_admin_owner;
-GRANT INSERT ON operations.audit_logs TO pitchgo_admin_owner;
+  finance.payment_allocations TO tellus_admin_owner;
+GRANT INSERT ON operations.audit_logs TO tellus_admin_owner;
 
-CREATE POLICY admin_access_read ON iam.users FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON iam.roles FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON iam.user_roles FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON iam.role_permissions FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON iam.permissions FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON iam.sessions FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.bookings FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.match_sessions FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON venue.grounds FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON venue.playing_areas FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON organization.organizations FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.payments FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.refunds FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.payment_orders FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.payment_allocations FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_audit ON operations.audit_logs FOR INSERT TO pitchgo_admin_owner WITH CHECK (action LIKE 'admin.%');
+CREATE POLICY admin_access_read ON iam.users FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON iam.roles FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON iam.user_roles FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON iam.role_permissions FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON iam.permissions FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON iam.sessions FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.bookings FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.match_sessions FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON venue.grounds FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON venue.playing_areas FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON organization.organizations FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.payments FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.refunds FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.payment_orders FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.payment_allocations FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_audit ON operations.audit_logs FOR INSERT TO tellus_admin_owner WITH CHECK (action LIKE 'admin.%');
 
--- 2. Actor and permission helpers. Owned by pitchgo_admin_owner, not executable by anyone else.
+-- 2. Actor and permission helpers. Owned by tellus_admin_owner, not executable by anyone else.
 CREATE FUNCTION iam.admin_roles() RETURNS text[] LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
  SELECT ARRAY['SUPER_ADMIN','OPERATIONS_ADMIN','VERIFICATION_ADMIN','FINANCE_ADMIN','SUPPORT_ADMIN','MARKETING_ADMIN','SECURITY_ADMIN','AUDITOR']
 $$;
@@ -115,7 +115,7 @@ CREATE FUNCTION iam.mask_phone(p text) RETURNS text LANGUAGE sql IMMUTABLE SET s
  SELECT CASE WHEN p IS NULL THEN NULL ELSE left(p,3) || repeat('•', greatest(length(p)-7,3)) || right(p,4) END
 $$;
 
--- 3. Gateways callable by pitchgo_app.
+-- 3. Gateways callable by tellus_app.
 
 -- ADM-009. Money figures are null unless the admin also holds finance:view.
 CREATE FUNCTION operations.admin_dashboard() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -239,17 +239,17 @@ BEGIN
 END $$;
 
 -- 4. Ownership and execute rights.
-ALTER FUNCTION iam.admin_roles() OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION iam.admin_actor() OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION iam.admin_can(uuid,text) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION iam.admin_require(text) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION iam.is_admin_user(uuid) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION iam.mask_email(text) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION iam.mask_phone(text) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_audit(uuid,text,text,uuid,jsonb) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_dashboard() OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_customers(text,text,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_customer(uuid) OWNER TO pitchgo_admin_owner;
+ALTER FUNCTION iam.admin_roles() OWNER TO tellus_admin_owner;
+ALTER FUNCTION iam.admin_actor() OWNER TO tellus_admin_owner;
+ALTER FUNCTION iam.admin_can(uuid,text) OWNER TO tellus_admin_owner;
+ALTER FUNCTION iam.admin_require(text) OWNER TO tellus_admin_owner;
+ALTER FUNCTION iam.is_admin_user(uuid) OWNER TO tellus_admin_owner;
+ALTER FUNCTION iam.mask_email(text) OWNER TO tellus_admin_owner;
+ALTER FUNCTION iam.mask_phone(text) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_audit(uuid,text,text,uuid,jsonb) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_dashboard() OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_customers(text,text,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_customer(uuid) OWNER TO tellus_admin_owner;
 
 REVOKE ALL ON FUNCTION iam.admin_roles(), iam.admin_actor(), iam.admin_can(uuid,text), iam.admin_require(text),
   iam.is_admin_user(uuid), iam.mask_email(text), iam.mask_phone(text),
@@ -258,8 +258,8 @@ REVOKE ALL ON FUNCTION iam.admin_roles(), iam.admin_actor(), iam.admin_can(uuid,
 FROM PUBLIC;
 
 DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
   GRANT EXECUTE ON FUNCTION operations.admin_dashboard(), operations.admin_customers(text,text,int,int),
-    operations.admin_customer(uuid) TO pitchgo_app;
+    operations.admin_customer(uuid) TO tellus_app;
  END IF;
 END $$;

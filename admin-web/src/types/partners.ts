@@ -31,7 +31,7 @@ export interface OwnerSummary {
   reviewedAt: string | null;
   grounds: number;
   activeGrounds: number;
-  /** PitchGo's own organisation (0047): no commission, GST registration or payout account is needed. */
+  /** Tellus's own organisation (0047): no commission, GST registration or payout account is needed. */
   platformOwned: boolean;
 }
 
@@ -173,7 +173,7 @@ export interface AdminPartnersApi {
   owner(token: string, id: string): Promise<OwnerDetail>;
   applications(token: string, query: ListQuery & { status?: ApplicationStatus | null }): Promise<Page<ApplicationSummary>>;
   application(token: string, id: string): Promise<ApplicationDetail>;
-  /** platformOwned: approve as PitchGo-owned (only with APPROVED). */
+  /** platformOwned: approve as Tellus-owned (only with APPROVED). */
   decideApplication(token: string, id: string, decision: ApplicationDecision, reason: string | null, platformOwned?: boolean): Promise<ApplicationSummary>;
   setOwnerPlatform(token: string, id: string, platformOwned: boolean, reason: string | null): Promise<OwnerSummary>;
   payoutAccounts(token: string, query: ListQuery): Promise<Page<PayoutAccount>>;

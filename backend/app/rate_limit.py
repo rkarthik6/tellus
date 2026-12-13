@@ -14,7 +14,7 @@ import time
 
 from fastapi import HTTPException, Request
 
-log = logging.getLogger('pitchgo.rate_limit')
+log = logging.getLogger('tellus.rate_limit')
 
 _redis = None
 _redis_lock = threading.Lock()
@@ -80,7 +80,7 @@ def hit(scope: str, identity: str, spec: str) -> bool:
     if limit == 0:
         return True
     bucket = int(time.time() // window)
-    key = f'pitchgo:rl:{scope}:{identity}:{bucket}'
+    key = f'tellus:rl:{scope}:{identity}:{bucket}'
     count = None
     if time.monotonic() >= _redis_down_until:
         try:

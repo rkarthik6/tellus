@@ -24,20 +24,20 @@
 --     retention). Rows of customers under an active legal hold are skipped. This migration seeds no policies:
 --     periods need legal and CA approval first.
 --
--- Gateways are SECURITY DEFINER, owned by the new NOLOGIN role pitchgo_privacy_owner; pitchgo_app gets EXECUTE only.
+-- Gateways are SECURITY DEFINER, owned by the new NOLOGIN role tellus_privacy_owner; tellus_app gets EXECUTE only.
 -- No finance table is read or written. Errors: 42501 no live session, P0002 not found, 22023 invalid input,
 -- 55000 not allowed now.
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_privacy_owner') THEN
-   CREATE ROLE pitchgo_privacy_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_privacy_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_privacy_owner') THEN
+   CREATE ROLE tellus_privacy_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_privacy_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_privacy_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_privacy_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_privacy_owner') THEN
-   RAISE EXCEPTION 'pitchgo_privacy_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_privacy_owner') THEN
+   RAISE EXCEPTION 'tellus_privacy_owner must have no members';
  END IF;
 END $$;
 
@@ -88,27 +88,27 @@ REVOKE ALL ON compliance.retention_runs FROM PUBLIC;
 CREATE INDEX ix_deletion_actions_category ON compliance.deletion_actions (request_id, record_category);
 
 -- 2. Privileges of the gateway owner -------------------------------------------------------
-GRANT USAGE ON SCHEMA iam, compliance, communication, reservation, venue, cricket, operations, engagement TO pitchgo_privacy_owner;
-GRANT SELECT, UPDATE(status, display_name, email, phone, firebase_uid) ON iam.users TO pitchgo_privacy_owner;
+GRANT USAGE ON SCHEMA iam, compliance, communication, reservation, venue, cricket, operations, engagement TO tellus_privacy_owner;
+GRANT SELECT, UPDATE(status, display_name, email, phone, firebase_uid) ON iam.users TO tellus_privacy_owner;
 GRANT SELECT, UPDATE(bio, avatar_file_id, player_type, preferred_format, home_city, selected_city, updated_at)
-  ON iam.user_profiles TO pitchgo_privacy_owner;
-GRANT SELECT, UPDATE(revoked_at), DELETE ON iam.sessions TO pitchgo_privacy_owner;
-GRANT SELECT, DELETE ON iam.devices, iam.login_events TO pitchgo_privacy_owner;
-GRANT INSERT ON iam.account_status_history TO pitchgo_privacy_owner;
-GRANT SELECT, UPDATE(status) ON compliance.privacy_requests TO pitchgo_privacy_owner;
-GRANT INSERT ON compliance.privacy_requests TO pitchgo_privacy_owner;
-GRANT SELECT, UPDATE(cancelled_at, completed_at) ON compliance.deletion_requests TO pitchgo_privacy_owner;
-GRANT SELECT, INSERT ON compliance.deletion_actions, compliance.retention_runs TO pitchgo_privacy_owner;
-GRANT SELECT, INSERT, UPDATE(token_digest, expires_at, last_downloaded_at) ON compliance.export_requests TO pitchgo_privacy_owner;
-GRANT SELECT ON compliance.legal_holds, compliance.retention_policies TO pitchgo_privacy_owner;
-GRANT SELECT, UPDATE(withdrawn_at) ON compliance.consents TO pitchgo_privacy_owner;
+  ON iam.user_profiles TO tellus_privacy_owner;
+GRANT SELECT, UPDATE(revoked_at), DELETE ON iam.sessions TO tellus_privacy_owner;
+GRANT SELECT, DELETE ON iam.devices, iam.login_events TO tellus_privacy_owner;
+GRANT INSERT ON iam.account_status_history TO tellus_privacy_owner;
+GRANT SELECT, UPDATE(status) ON compliance.privacy_requests TO tellus_privacy_owner;
+GRANT INSERT ON compliance.privacy_requests TO tellus_privacy_owner;
+GRANT SELECT, UPDATE(cancelled_at, completed_at) ON compliance.deletion_requests TO tellus_privacy_owner;
+GRANT SELECT, INSERT ON compliance.deletion_actions, compliance.retention_runs TO tellus_privacy_owner;
+GRANT SELECT, INSERT, UPDATE(token_digest, expires_at, last_downloaded_at) ON compliance.export_requests TO tellus_privacy_owner;
+GRANT SELECT ON compliance.legal_holds, compliance.retention_policies TO tellus_privacy_owner;
+GRANT SELECT, UPDATE(withdrawn_at) ON compliance.consents TO tellus_privacy_owner;
 GRANT SELECT, DELETE ON communication.push_tokens, communication.preferences,
-  communication.delivery_attempts TO pitchgo_privacy_owner;
-GRANT SELECT, DELETE, UPDATE(recipient_phone) ON communication.deliveries TO pitchgo_privacy_owner;
-GRANT SELECT, DELETE ON communication.notifications TO pitchgo_privacy_owner;
+  communication.delivery_attempts TO tellus_privacy_owner;
+GRANT SELECT, DELETE, UPDATE(recipient_phone) ON communication.deliveries TO tellus_privacy_owner;
+GRANT SELECT, DELETE ON communication.notifications TO tellus_privacy_owner;
 GRANT SELECT ON reservation.bookings, reservation.match_sessions, venue.playing_areas, venue.grounds,
-  operations.support_tickets, operations.support_messages, engagement.reviews, engagement.favourites TO pitchgo_privacy_owner;
-GRANT SELECT, UPDATE(display_name) ON cricket.players TO pitchgo_privacy_owner;
+  operations.support_tickets, operations.support_messages, engagement.reviews, engagement.favourites TO tellus_privacy_owner;
+GRANT SELECT, UPDATE(display_name) ON cricket.players TO tellus_privacy_owner;
 
 DO $$
 DECLARE t text;
@@ -119,20 +119,20 @@ BEGIN
    'communication.preferences','communication.delivery_attempts','communication.deliveries',
    'communication.notifications','cricket.players'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY privacy_owner_all ON %s FOR ALL TO pitchgo_privacy_owner USING (true) WITH CHECK (true)', t);
+     EXECUTE format('CREATE POLICY privacy_owner_all ON %s FOR ALL TO tellus_privacy_owner USING (true) WITH CHECK (true)', t);
    END IF;
  END LOOP;
  FOREACH t IN ARRAY ARRAY['compliance.legal_holds','compliance.retention_policies','reservation.bookings',
    'reservation.match_sessions','venue.playing_areas','venue.grounds','operations.support_tickets',
    'operations.support_messages','engagement.reviews','engagement.favourites'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY privacy_owner_read ON %s FOR SELECT TO pitchgo_privacy_owner USING (true)', t);
+     EXECUTE format('CREATE POLICY privacy_owner_read ON %s FOR SELECT TO tellus_privacy_owner USING (true)', t);
    END IF;
  END LOOP;
  -- Push quiet-hour settings come from the push stream; used only when that table exists.
  IF to_regclass('communication.push_settings') IS NOT NULL THEN
-   GRANT SELECT, DELETE ON communication.push_settings TO pitchgo_privacy_owner;
-   CREATE POLICY privacy_owner_all ON communication.push_settings FOR ALL TO pitchgo_privacy_owner USING (true) WITH CHECK (true);
+   GRANT SELECT, DELETE ON communication.push_settings TO tellus_privacy_owner;
+   CREATE POLICY privacy_owner_all ON communication.push_settings FOR ALL TO tellus_privacy_owner USING (true) WITH CHECK (true);
  END IF;
 END $$;
 
@@ -262,7 +262,7 @@ BEGIN
    EXECUTE 'SELECT to_jsonb(x) - ''id'' - ''user_id'' FROM communication.push_settings x WHERE x.user_id=$1' INTO quiet USING u;
  END IF;
  RETURN jsonb_build_object(
-   'format', 'pitchgo-export-v1', 'generated_at', clock_timestamp(), 'link_expires_at', e.expires_at,
+   'format', 'tellus-export-v1', 'generated_at', clock_timestamp(), 'link_expires_at', e.expires_at,
    'account', (SELECT jsonb_build_object('id', x.id, 'display_name', x.display_name, 'email', x.email, 'phone', x.phone,
        'status', x.status, 'created_at', x.created_at) FROM iam.users x WHERE x.id=u),
    'profile', (SELECT jsonb_build_object('player_type', p.player_type, 'preferred_format', p.preferred_format,
@@ -288,7 +288,7 @@ BEGIN
    'support_requests', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', t.id, 'subject', t.subject, 'status', t.status,
        'created_at', t.created_at,
        -- the customer-visible thread only: internal notes and system events are excluded
-       'messages', COALESCE((SELECT jsonb_agg(jsonb_build_object('from', CASE WHEN m.kind='CUSTOMER' THEN 'you' ELSE 'pitchgo' END,
+       'messages', COALESCE((SELECT jsonb_agg(jsonb_build_object('from', CASE WHEN m.kind='CUSTOMER' THEN 'you' ELSE 'tellus' END,
            'body', m.body, 'created_at', m.created_at) ORDER BY m.created_at)
          FROM operations.support_messages m WHERE m.ticket_id=t.id AND m.kind IN ('CUSTOMER','REPLY','OWNER')), '[]'::jsonb))
        ORDER BY t.created_at) FROM operations.support_tickets t WHERE t.customer_id=u), '[]'::jsonb),
@@ -503,12 +503,12 @@ DECLARE f text;
    'compliance.tx_deletion_claim()','compliance.tx_deletion_finish(uuid,text)','compliance.tx_retention_sweep(boolean,uuid)'];
 BEGIN
  FOREACH f IN ARRAY internal || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_privacy_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_privacy_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
  FOREACH f IN ARRAY gateways LOOP
-   EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+   EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
  END LOOP;
 END $$;
 REVOKE ALL ON FUNCTION compliance.deletion_schedule() FROM PUBLIC;
-GRANT USAGE ON SCHEMA compliance TO pitchgo_app;
+GRANT USAGE ON SCHEMA compliance TO tellus_app;

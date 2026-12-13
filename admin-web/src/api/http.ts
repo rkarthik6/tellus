@@ -9,7 +9,7 @@ export function createHttp(baseUrl: string, prefix: string) {
   return async function call<T>(method: string, path: string, opts: { token?: string; body?: unknown; query?: Query } = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-PitchGo-Admin-Request'] = '1';
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-Tellus-Admin-Request'] = '1';
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== null && v !== undefined && v !== '') params.set(k, String(v));
     const qs = params.toString() ? `?${params.toString()}` : '';

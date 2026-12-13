@@ -35,7 +35,7 @@ export function ForgotPasswordPage() {
     <AuthLayout screenId="ADM-003" title="Reset your password" subtitle="We'll email a reset link to your work address. The link works once and expires in 30 minutes.">
       {sent ? (
         <Stack spacing={2.5}>
-          <Alert severity="success">If that email belongs to a pitchGo admin account, a reset link is on its way. Check your inbox.</Alert>
+          <Alert severity="success">If that email belongs to a Tellus admin account, a reset link is on its way. Check your inbox.</Alert>
           {simulatedLink && (
             <Alert severity="warning" variant="outlined">
               Simulated email: <Link component={RouterLink} to={simulatedLink}>open the reset link</Link>

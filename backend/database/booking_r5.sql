@@ -24,18 +24,18 @@ CREATE TRIGGER snapshot_policy_required BEFORE INSERT ON reservation.booking_pri
 -- Dedicated group has no login. Actor login provisioning is an external trusted administrative operation.
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_booking_executor') THEN
-   CREATE ROLE pitchgo_booking_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_booking_executor'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_booking_executor') THEN
+   CREATE ROLE tellus_booking_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_booking_executor'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_booking_executor role';
+   RAISE EXCEPTION 'unsafe existing tellus_booking_executor role';
  END IF;
 END $$;
-REVOKE ALL ON ALL TABLES IN SCHEMA reservation FROM pitchgo_booking_executor;
+REVOKE ALL ON ALL TABLES IN SCHEMA reservation FROM tellus_booking_executor;
 CREATE FUNCTION reservation.bound_actor() RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE actor uuid;
 BEGIN
- IF session_user !~ '^pitchgo_actor_[0-9a-f]{32}$' OR NOT pg_has_role(session_user,'pitchgo_booking_executor','MEMBER') THEN RAISE EXCEPTION 'untrusted actor' USING ERRCODE='42501'; END IF;
+ IF session_user !~ '^tellus_actor_[0-9a-f]{32}$' OR NOT pg_has_role(session_user,'tellus_booking_executor','MEMBER') THEN RAISE EXCEPTION 'untrusted actor' USING ERRCODE='42501'; END IF;
  actor:=substring(session_user from 15)::uuid;
  IF NOT EXISTS(SELECT 1 FROM iam.users WHERE id=actor AND status='ACTIVE') THEN RAISE EXCEPTION 'inactive actor' USING ERRCODE='42501'; END IF;
  RETURN actor;
@@ -49,6 +49,6 @@ CREATE FUNCTION reservation.actor_move_booking(o uuid,b uuid,a uuid,p tstzrange,
  PERFORM 1 FROM reservation.bookings WHERE organization_id=o AND id=b AND user_id=reservation.bound_actor();
  IF NOT FOUND THEN RAISE EXCEPTION 'booking not owned' USING ERRCODE='42501'; END IF;
  RETURN reservation.move_booking(o,b,a,p,ball,fmt); END $$;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA reservation FROM PUBLIC,pitchgo_app,pitchgo_booking_executor;
-GRANT USAGE ON SCHEMA reservation TO pitchgo_booking_executor;
-GRANT EXECUTE ON FUNCTION reservation.actor_issue_quote(uuid,uuid,tstzrange,text,text,text),reservation.actor_accept_quote(uuid,uuid),reservation.actor_cancel_paid(uuid,uuid,uuid),reservation.actor_move_booking(uuid,uuid,uuid,tstzrange,text,text) TO pitchgo_booking_executor;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA reservation FROM PUBLIC,tellus_app,tellus_booking_executor;
+GRANT USAGE ON SCHEMA reservation TO tellus_booking_executor;
+GRANT EXECUTE ON FUNCTION reservation.actor_issue_quote(uuid,uuid,tstzrange,text,text,text),reservation.actor_accept_quote(uuid,uuid),reservation.actor_cancel_paid(uuid,uuid,uuid),reservation.actor_move_booking(uuid,uuid,uuid,tstzrange,text,text) TO tellus_booking_executor;

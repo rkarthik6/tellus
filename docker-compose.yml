@@ -1,4 +1,4 @@
-# pitchGo client demo, run on this PC.
+# Tellus client demo, run on this PC.
 #   db + redis + api (APP_ENV=demo, simulated payments) + tunnel (free Cloudflare quick tunnel, HTTPS).
 # The admin portal and the public address are on Render (render.yaml); Render forwards /api/* to the tunnel.
 # All values come from .env (copy .env.example; never commit .env).
@@ -9,13 +9,13 @@ services:
     image: postgis/postgis:16-3.4
     environment:
       POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?set in .env}
-      POSTGRES_DB: pitchgo
+      POSTGRES_DB: tellus
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set in .env}
     volumes:
       - dbdata:/var/lib/postgresql/data
       - ./infra/init-db.sh:/docker-entrypoint-initdb.d/10-role.sh:ro
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U postgres -d pitchgo"]
+      test: [CMD-SHELL, "pg_isready -U postgres -d tellus"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -41,19 +41,19 @@ services:
     command: [alembic, upgrade, head]
     environment: &appenv
       APP_ENV: demo
-      MIGRATION_DATABASE_URL: postgresql://postgres:${DB_ADMIN_PASSWORD}@db/pitchgo
-      DATABASE_URL: postgresql://pitchgo_app:${APP_DB_PASSWORD}@db/pitchgo
+      MIGRATION_DATABASE_URL: postgresql://postgres:${DB_ADMIN_PASSWORD}@db/tellus
+      DATABASE_URL: postgresql://tellus_app:${APP_DB_PASSWORD}@db/tellus
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
-      PITCHGO_MFA_ENCRYPTION_KEY: ${PITCHGO_MFA_ENCRYPTION_KEY:?set in .env}
+      TELLUS_MFA_ENCRYPTION_KEY: ${TELLUS_MFA_ENCRYPTION_KEY:?set in .env}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
       FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
-      PITCHGO_ALLOWED_HOSTS: ${PITCHGO_ALLOWED_HOSTS:?set in .env}
-      PITCHGO_ADMIN_WEB_ORIGINS: ${PITCHGO_ADMIN_WEB_ORIGINS:?set in .env}
+      TELLUS_ALLOWED_HOSTS: ${TELLUS_ALLOWED_HOSTS:?set in .env}
+      TELLUS_ADMIN_WEB_ORIGINS: ${TELLUS_ADMIN_WEB_ORIGINS:?set in .env}
       # Demo switches: PostgreSQL bookings, sample grounds, simulated payment and owner flows.
-      PITCHGO_BOOKING_STORE: postgres
-      PITCHGO_DEMO_BOOKING: "1"
-      PITCHGO_DEMO_OWNER: "1"
-      PITCHGO_DEMO_CATALOGUE: "1"
+      TELLUS_BOOKING_STORE: postgres
+      TELLUS_DEMO_BOOKING: "1"
+      TELLUS_DEMO_OWNER: "1"
+      TELLUS_DEMO_CATALOGUE: "1"
       # Nothing leaves the demo: no push, no WhatsApp, no real payments.
       PUSH_ENABLED: "false"
       WHATSAPP_ENABLED: "false"

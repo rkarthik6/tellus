@@ -5,18 +5,18 @@
 -- Dates are India dates. Bookings are dated by creation, except occupancy, which uses the match date.
 
 -- 1. Access.
-GRANT SELECT ON venue.operating_hours TO pitchgo_admin_owner;
+GRANT SELECT ON venue.operating_hours TO tellus_admin_owner;
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='venue' AND tablename='operating_hours' AND policyname='admin_reports_read') THEN
-   CREATE POLICY admin_reports_read ON venue.operating_hours FOR SELECT TO pitchgo_admin_owner USING (true);
+   CREATE POLICY admin_reports_read ON venue.operating_hours FOR SELECT TO tellus_admin_owner USING (true);
  END IF;
 END $$;
 
--- The export log is written by pitchgo_platform_owner (0030), never by pitchgo_admin_owner.
-GRANT SELECT, INSERT ON operations.report_jobs TO pitchgo_platform_owner;
-GRANT SELECT ON operations.report_jobs TO pitchgo_admin_owner;
-CREATE POLICY platform_owner_reports ON operations.report_jobs FOR ALL TO pitchgo_platform_owner USING (true) WITH CHECK (true);
-CREATE POLICY admin_reports_read ON operations.report_jobs FOR SELECT TO pitchgo_admin_owner USING (true);
+-- The export log is written by tellus_platform_owner (0030), never by tellus_admin_owner.
+GRANT SELECT, INSERT ON operations.report_jobs TO tellus_platform_owner;
+GRANT SELECT ON operations.report_jobs TO tellus_admin_owner;
+CREATE POLICY platform_owner_reports ON operations.report_jobs FOR ALL TO tellus_platform_owner USING (true) WITH CHECK (true);
+CREATE POLICY admin_reports_read ON operations.report_jobs FOR SELECT TO tellus_admin_owner USING (true);
 
 -- 2. Helpers (owner only).
 
@@ -45,7 +45,7 @@ CREATE FUNCTION operations.admin_rpt_net(p_booking uuid) RETURNS bigint LANGUAGE
 $$;
 
 -- Builds one report. No permission check of its own: callers check first. SECURITY DEFINER so the export
--- (run as pitchgo_platform_owner) reads as pitchgo_admin_owner; only the two gateways may execute it.
+-- (run as tellus_platform_owner) reads as tellus_admin_owner; only the two gateways may execute it.
 CREATE FUNCTION operations.admin_report_data(p_kind text, r daterange, money boolean) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE
@@ -175,7 +175,7 @@ BEGIN
    'moneyShown', money, 'columns', cols, 'rows', COALESCE(rows, '[]'::jsonb), 'chart', chart);
 END $$;
 
--- 3. Gateways callable by pitchgo_app.
+-- 3. Gateways callable by tellus_app.
 
 -- ADM-090 to ADM-097. REVENUE needs finance:view; other reports drop money columns without it.
 CREATE FUNCTION operations.admin_report(p_kind text, p_from date, p_to date) RETURNS jsonb
@@ -234,17 +234,17 @@ BEGIN
 END $$;
 
 -- 4. Ownership and execute rights.
-ALTER FUNCTION operations.admin_rpt_col(text, text, text) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_rpt_bookings_in(daterange) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_rpt_net(uuid) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_report_data(text, daterange, boolean) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_report(text, date, date) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_report_exports(int, int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.platform_report_export(text, date, date) OWNER TO pitchgo_platform_owner;
+ALTER FUNCTION operations.admin_rpt_col(text, text, text) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_rpt_bookings_in(daterange) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_rpt_net(uuid) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_report_data(text, daterange, boolean) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_report(text, date, date) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_report_exports(int, int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.platform_report_export(text, date, date) OWNER TO tellus_platform_owner;
 REVOKE ALL ON FUNCTION operations.admin_rpt_col(text, text, text), operations.admin_rpt_bookings_in(daterange), operations.admin_rpt_net(uuid),
   operations.admin_report_data(text, daterange, boolean), operations.admin_report(text, date, date), operations.admin_report_exports(int, int),
   operations.platform_report_export(text, date, date) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION operations.admin_report_data(text, daterange, boolean), operations.admin_range(date, date, int, int)
-  TO pitchgo_platform_owner;
+  TO tellus_platform_owner;
 GRANT EXECUTE ON FUNCTION operations.admin_report(text, date, date), operations.admin_report_exports(int, int),
-  operations.platform_report_export(text, date, date) TO pitchgo_app;
+  operations.platform_report_export(text, date, date) TO tellus_app;

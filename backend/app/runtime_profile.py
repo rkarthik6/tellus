@@ -10,7 +10,7 @@ Profiles:
   local, test   developer machine and automated tests: everything above is allowed
   demo          hosted client demo (CR-032). Starts like a hosted profile (HTTPS only, hosts and
                 admin origins required) and allows the simulators, each still behind its own
-                PITCHGO_DEMO_* flag, so payments stay simulated. Never dev auth.
+                TELLUS_DEMO_* flag, so payments stay simulated. Never dev auth.
   staging, production
                 hosted, real users: no dev auth, no simulators, HTTPS only.
 
@@ -76,21 +76,21 @@ def _items(var: str, default: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def allowed_hosts() -> tuple[str, ...]:
-    hosts = _items('PITCHGO_ALLOWED_HOSTS', DEFAULT_HOSTS)
+    hosts = _items('TELLUS_ALLOWED_HOSTS', DEFAULT_HOSTS)
     for h in hosts:
         if h == '*' or not _HOST.fullmatch(h):
-            raise ProfileError(f'PITCHGO_ALLOWED_HOSTS has an invalid entry: {h!r}')
+            raise ProfileError(f'TELLUS_ALLOWED_HOSTS has an invalid entry: {h!r}')
     return hosts
 
 
 def admin_web_origins() -> tuple[str, ...]:
-    origins = _items('PITCHGO_ADMIN_WEB_ORIGINS', DEFAULT_ADMIN_ORIGINS)
+    origins = _items('TELLUS_ADMIN_WEB_ORIGINS', DEFAULT_ADMIN_ORIGINS)
     for o in origins:
         m = _ORIGIN.fullmatch(o)
         if not m:
-            raise ProfileError(f'PITCHGO_ADMIN_WEB_ORIGINS has an invalid entry: {o!r}')
+            raise ProfileError(f'TELLUS_ADMIN_WEB_ORIGINS has an invalid entry: {o!r}')
         if https_required() and m.group(1) != 'https':
-            raise ProfileError(f'PITCHGO_ADMIN_WEB_ORIGINS must use https outside local/test: {o!r}')
+            raise ProfileError(f'TELLUS_ADMIN_WEB_ORIGINS must use https outside local/test: {o!r}')
     return origins
 
 

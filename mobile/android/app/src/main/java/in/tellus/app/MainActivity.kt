@@ -1,4 +1,4 @@
-package `in`.pitchgo.app
+package `in`.tellus.app
 
 import android.os.Build
 import android.os.Bundle

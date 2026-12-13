@@ -1,6 +1,6 @@
 -- Migration 0028: admin web, ground owners (ADM-020–028) and grounds (ADM-029–040).
 --
--- Gateways organization.admin_* are SECURITY DEFINER, owned by NOLOGIN pitchgo_partner_owner (0023),
+-- Gateways organization.admin_* are SECURITY DEFINER, owned by NOLOGIN tellus_partner_owner (0023),
 -- which already reads and writes organization.* / venue.*. Each starts with iam.admin_require(permission)
 -- (0024): the admin is resolved from app.admin_session_digest, and the permission is checked here, not in
 -- Python. Writes are audited through operations.admin_audit (action 'admin.<...>').
@@ -22,13 +22,13 @@ ALTER TABLE venue.ground_verifications
 CREATE INDEX ix_ground_verifications_ground ON venue.ground_verifications(organization_id, ground_id, reviewed_at DESC);
 
 -- 2. Privileges of the gateway owner -------------------------------------------------------
-GRANT USAGE ON SCHEMA finance TO pitchgo_partner_owner;
+GRANT USAGE ON SCHEMA finance TO tellus_partner_owner;
 GRANT SELECT ON organization.addresses, organization.verification_documents, master.document_types,
   master.cities, master.states, venue.ground_addresses, finance.payout_accounts, reservation.bookings
-  TO pitchgo_partner_owner;
-GRANT SELECT, INSERT ON venue.ground_verifications TO pitchgo_partner_owner;
-GRANT UPDATE(name) ON venue.playing_areas TO pitchgo_partner_owner;
-GRANT UPDATE(released_at) ON reservation.maintenance_blocks TO pitchgo_partner_owner;
+  TO tellus_partner_owner;
+GRANT SELECT, INSERT ON venue.ground_verifications TO tellus_partner_owner;
+GRANT UPDATE(name) ON venue.playing_areas TO tellus_partner_owner;
+GRANT UPDATE(released_at) ON reservation.maintenance_blocks TO tellus_partner_owner;
 
 DO $$
 DECLARE t text;
@@ -38,14 +38,14 @@ BEGIN
    'venue.ground_verifications'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity)
       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname||'.'||tablename=t AND policyname='partner_owner_all') THEN
-     EXECUTE format('CREATE POLICY partner_owner_all ON %s FOR ALL TO pitchgo_partner_owner USING (true) WITH CHECK (true)', t);
+     EXECUTE format('CREATE POLICY partner_owner_all ON %s FOR ALL TO tellus_partner_owner USING (true) WITH CHECK (true)', t);
    END IF;
  END LOOP;
 END $$;
 
--- The admin permission helpers (0024) are owned by pitchgo_admin_owner and revoked from PUBLIC.
+-- The admin permission helpers (0024) are owned by tellus_admin_owner and revoked from PUBLIC.
 GRANT EXECUTE ON FUNCTION iam.admin_require(text), iam.admin_can(uuid,text), iam.mask_email(text), iam.mask_phone(text),
-  operations.admin_audit(uuid,text,text,uuid,jsonb), operations.admin_ts(timestamptz) TO pitchgo_partner_owner;
+  operations.admin_audit(uuid,text,text,uuid,jsonb), operations.admin_ts(timestamptz) TO tellus_partner_owner;
 
 -- 3. Helpers (not executable by the application role) --------------------------------------
 CREATE FUNCTION organization.adm_page(total bigint, lim int, off int, items jsonb) RETURNS jsonb
@@ -681,12 +681,12 @@ DECLARE f text;
    'organization.admin_pricing(text,text,int,int)'];
 BEGIN
  FOREACH f IN ARRAY helpers || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_partner_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_partner_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    FOREACH f IN ARRAY gateways LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;

@@ -26,19 +26,19 @@
 --  5. Campaign (marketing) push stays disabled: campaigns remain drafts (0037) and nothing here produces a
 --     MARKETING notification.
 --
--- Gateways are SECURITY DEFINER, owned by the new NOLOGIN role pitchgo_push_owner; pitchgo_app gets EXECUTE
+-- Gateways are SECURITY DEFINER, owned by the new NOLOGIN role tellus_push_owner; tellus_app gets EXECUTE
 -- only (no table privileges). Errors: 42501 no live session, P0002 not found, 22023 invalid input.
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_push_owner') THEN
-   CREATE ROLE pitchgo_push_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_push_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_push_owner') THEN
+   CREATE ROLE tellus_push_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_push_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_push_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_push_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_push_owner') THEN
-   RAISE EXCEPTION 'pitchgo_push_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_push_owner') THEN
+   RAISE EXCEPTION 'tellus_push_owner must have no members';
  END IF;
 END $$;
 
@@ -95,18 +95,18 @@ CREATE INDEX ix_deliveries_push_due ON communication.deliveries (next_attempt_at
   WHERE channel = 'PUSH' AND status = 'PENDING';
 
 -- 2. Privileges of the gateway owner -------------------------------------------------------
-GRANT USAGE ON SCHEMA communication, compliance, operations, reservation, venue, iam, finance TO pitchgo_push_owner;
+GRANT USAGE ON SCHEMA communication, compliance, operations, reservation, venue, iam, finance TO tellus_push_owner;
 GRANT SELECT ON iam.users, iam.sessions, reservation.bookings, reservation.match_sessions, venue.playing_areas,
-  venue.grounds, finance.refund_events, operations.support_tickets TO pitchgo_push_owner;
-GRANT SELECT, INSERT, UPDATE(published_at) ON operations.outbox_events TO pitchgo_push_owner;
-GRANT INSERT ON operations.dead_letter_events TO pitchgo_push_owner;
-GRANT SELECT, INSERT ON communication.notifications, communication.delivery_attempts TO pitchgo_push_owner;
+  venue.grounds, finance.refund_events, operations.support_tickets TO tellus_push_owner;
+GRANT SELECT, INSERT, UPDATE(published_at) ON operations.outbox_events TO tellus_push_owner;
+GRANT INSERT ON operations.dead_letter_events TO tellus_push_owner;
+GRANT SELECT, INSERT ON communication.notifications, communication.delivery_attempts TO tellus_push_owner;
 GRANT SELECT, INSERT, UPDATE(status, provider_ref, sent_at, attempts, next_attempt_at, error_code, updated_at)
-  ON communication.deliveries TO pitchgo_push_owner;
-GRANT SELECT, INSERT, UPDATE, DELETE ON communication.push_tokens TO pitchgo_push_owner;
-GRANT SELECT, INSERT, UPDATE ON communication.push_settings TO pitchgo_push_owner;
-GRANT SELECT, INSERT, UPDATE(enabled) ON communication.preferences TO pitchgo_push_owner;
-GRANT SELECT, INSERT, UPDATE(withdrawn_at) ON compliance.consents TO pitchgo_push_owner;
+  ON communication.deliveries TO tellus_push_owner;
+GRANT SELECT, INSERT, UPDATE, DELETE ON communication.push_tokens TO tellus_push_owner;
+GRANT SELECT, INSERT, UPDATE ON communication.push_settings TO tellus_push_owner;
+GRANT SELECT, INSERT, UPDATE(enabled) ON communication.preferences TO tellus_push_owner;
+GRANT SELECT, INSERT, UPDATE(withdrawn_at) ON compliance.consents TO tellus_push_owner;
 
 DO $$
 DECLARE t text;
@@ -114,14 +114,14 @@ BEGIN
  FOREACH t IN ARRAY ARRAY['iam.users','iam.sessions','reservation.bookings','reservation.match_sessions',
    'venue.playing_areas','venue.grounds','finance.refund_events','operations.support_tickets'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY push_owner_read ON %s FOR SELECT TO pitchgo_push_owner USING (true)', t);
+     EXECUTE format('CREATE POLICY push_owner_read ON %s FOR SELECT TO tellus_push_owner USING (true)', t);
    END IF;
  END LOOP;
  FOREACH t IN ARRAY ARRAY['operations.outbox_events','operations.dead_letter_events','communication.notifications',
    'communication.deliveries','communication.delivery_attempts','communication.push_tokens','communication.push_settings',
    'communication.preferences','compliance.consents'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY push_owner_all ON %s FOR ALL TO pitchgo_push_owner USING (true) WITH CHECK (true)', t);
+     EXECUTE format('CREATE POLICY push_owner_all ON %s FOR ALL TO tellus_push_owner USING (true) WITH CHECK (true)', t);
    END IF;
  END LOOP;
 END $$;
@@ -262,7 +262,7 @@ BEGIN
    IF FOUND THEN
      PERFORM communication.push_enqueue(p_customer, 'SUPPORT_REPLY',
        'SUPPORT_REPLY:' || p_ticket || ':' || txid_current(), 'Support replied',
-       'pitchGo support replied to your request ' || operations.support_ref(n) || '. Open pitchGo to read it.',
+       'Tellus support replied to your request ' || operations.support_ref(n) || '. Open Tellus to read it.',
        jsonb_build_object('type', 'SUPPORT_REPLY', 'ticket_id', p_ticket));
    END IF;
  EXCEPTION WHEN others THEN
@@ -320,7 +320,7 @@ BEGIN
         CASE r.status WHEN 'PENDING' THEN 'Your refund has been initiated.'
                       WHEN 'PROCESSED' THEN 'Your refund has been processed.'
                       WHEN 'FAILED' THEN 'Your refund needs attention. Our team is reviewing it.'
-                      ELSE 'Your refund status has changed.' END || ' See the booking in pitchGo for details.',
+                      ELSE 'Your refund status has changed.' END || ' See the booking in Tellus for details.',
         jsonb_build_object('type', 'REFUND_STATUS', 'booking_id', r.booking, 'status', r.status)) IS NOT NULL THEN
      n := n + 1;
    END IF;
@@ -584,18 +584,18 @@ DECLARE f text;
    'communication.tx_push_preferences()','communication.tx_push_set_preferences(jsonb,boolean,time,time)'];
 BEGIN
  FOREACH f IN ARRAY internal || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_push_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_push_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
  FOREACH f IN ARRAY gateways LOOP
-   EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+   EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
  END LOOP;
 END $$;
-GRANT USAGE ON SCHEMA communication TO pitchgo_app;
+GRANT USAGE ON SCHEMA communication TO tellus_app;
 
 -- The support-reply hook now runs as the push owner. Its callers (0042 gateways) are owned by
--- pitchgo_engagement_owner, which keeps EXECUTE; the hook needs the ticket reference helper.
-ALTER FUNCTION operations.support_notify_reply(uuid,uuid) OWNER TO pitchgo_push_owner;
+-- tellus_engagement_owner, which keeps EXECUTE; the hook needs the ticket reference helper.
+ALTER FUNCTION operations.support_notify_reply(uuid,uuid) OWNER TO tellus_push_owner;
 REVOKE ALL ON FUNCTION operations.support_notify_reply(uuid,uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION operations.support_notify_reply(uuid,uuid) TO pitchgo_engagement_owner;
-GRANT EXECUTE ON FUNCTION operations.support_ref(bigint) TO pitchgo_push_owner;
+GRANT EXECUTE ON FUNCTION operations.support_notify_reply(uuid,uuid) TO tellus_engagement_owner;
+GRANT EXECUTE ON FUNCTION operations.support_ref(bigint) TO tellus_push_owner;

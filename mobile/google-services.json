@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "364012183960",
+    "project_id": "tellus-bb3b1",
+    "storage_bucket": "tellus-bb3b1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:364012183960:android:c5ed9eb6ddc01f2bbc0bed",
+        "android_client_info": {
+          "package_name": "in.tellus.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDPzi3-Qk7ywi8OCT0aW2-5Vn7-vFRdS2w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

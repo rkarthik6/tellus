@@ -5,9 +5,9 @@ ground, the owner has it switched on, and it has a priced playing area (organiza
 Their ids are the database ground UUIDs.
 
 The generated demo catalogue (`demo-<city>-<n>`) is for tests and local demos only. It is on when
-PITCHGO_DEMO_CATALOGUE=1, and by default only under APP_ENV=test.
+TELLUS_DEMO_CATALOGUE=1, and by default only under APP_ENV=test.
 
-Live grounds need the PostgreSQL booking store (PITCHGO_BOOKING_STORE=postgres): without it there are none.
+Live grounds need the PostgreSQL booking store (TELLUS_BOOKING_STORE=postgres): without it there are none.
 Session grid for live grounds: the same 90-minute sessions as the demo catalogue (from 06:00, 12:00 and 18:00, four
 each), keeping only those inside the ground's opening hours. The 22:30-24:00 session is never offered.
 """
@@ -30,7 +30,7 @@ def demo_enabled() -> bool:
     if not runtime_profile.simulators_allowed():  # never fake grounds in a hosted profile (CR-031)
         return False
     default = '1' if os.getenv('APP_ENV', 'local') == 'test' else '0'
-    return os.getenv('PITCHGO_DEMO_CATALOGUE', default) == '1'
+    return os.getenv('TELLUS_DEMO_CATALOGUE', default) == '1'
 
 
 def is_demo(ground_id: str) -> bool:

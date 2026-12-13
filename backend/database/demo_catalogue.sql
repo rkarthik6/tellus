@@ -4,7 +4,7 @@
 -- real organization/venue rows so the r9 tx_* gateways can quote, hold and confirm them.
 --  * One organization per ground: reservation.lock_inventory locks the organization row, so
 --    a single shared demo organization would serialize every booking in the system.
---  * Ids are deterministic: md5('pitchgo-demo:<kind>:<demo ground id>')::uuid. The API
+--  * Ids are deterministic: md5('tellus-demo:<kind>:<demo ground id>')::uuid. The API
 --    derives the same ids (app/booking_store.py demo_uuid), so no lookup table is needed.
 --  * Price, ball types and formats follow the catalogue rules. Hours are 06:00-23:59 every
 --    day: reservation.is_open requires start and end on the same local date, so the
@@ -12,7 +12,7 @@
 --  * Cancellation refunds 100% at any notice, matching the simulator.
 --  * Idempotent: ON CONFLICT DO NOTHING everywhere, so a partial manual seed is completed.
 --
--- Read gateways: pitchgo_app has no privileges on reservation tables (r3 revoked them).
+-- Read gateways: tellus_app has no privileges on reservation tables (r3 revoked them).
 -- The gateways below return only the bound actor's own bookings, plus anonymous occupancy
 -- (which sides of which sessions are taken) needed to render availability.
 
@@ -25,7 +25,7 @@ SELECT format('demo-%s-%s', c, i) AS gid, c, i,
 FROM generate_series(0,4) c, generate_series(0,11) i;
 
 CREATE FUNCTION pg_temp.demo_id(kind text, gid text) RETURNS uuid LANGUAGE sql IMMUTABLE
-AS $$ SELECT md5('pitchgo-demo:'||kind||':'||gid)::uuid $$;
+AS $$ SELECT md5('tellus-demo:'||kind||':'||gid)::uuid $$;
 
 INSERT INTO organization.organizations(id,name)
 SELECT pg_temp.demo_id('org',gid), 'Demo organisation '||gid FROM demo_ground ON CONFLICT DO NOTHING;
@@ -63,9 +63,9 @@ FROM demo_ground ON CONFLICT DO NOTHING;
 DO $$
 DECLARE n integer;
 BEGIN
- SELECT count(*) INTO n FROM venue.area_ball_types x JOIN demo_ground g ON x.area_id=md5('pitchgo-demo:area:'||g.gid)::uuid;
+ SELECT count(*) INTO n FROM venue.area_ball_types x JOIN demo_ground g ON x.area_id=md5('tellus-demo:area:'||g.gid)::uuid;
  IF n<>80 THEN RAISE EXCEPTION 'demo seed incomplete: % ball mappings (expected 80); master data missing?', n; END IF;
- SELECT count(*) INTO n FROM venue.area_match_formats x JOIN demo_ground g ON x.area_id=md5('pitchgo-demo:area:'||g.gid)::uuid;
+ SELECT count(*) INTO n FROM venue.area_match_formats x JOIN demo_ground g ON x.area_id=md5('tellus-demo:area:'||g.gid)::uuid;
  IF n<>120 THEN RAISE EXCEPTION 'demo seed incomplete: % format mappings (expected 120)', n; END IF;
 END $$;
 DROP FUNCTION pg_temp.demo_id(text,text);
@@ -83,12 +83,12 @@ CREATE TABLE reservation.quote_teams (
 );
 ALTER TABLE reservation.quote_teams ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reservation.quote_teams FORCE ROW LEVEL SECURITY;
-REVOKE ALL ON reservation.quote_teams FROM PUBLIC, pitchgo_app;
-GRANT SELECT, INSERT ON reservation.quote_teams TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_rw ON reservation.quote_teams FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
+REVOKE ALL ON reservation.quote_teams FROM PUBLIC, tellus_app;
+GRANT SELECT, INSERT ON reservation.quote_teams TO tellus_booking_owner;
+CREATE POLICY booking_owner_rw ON reservation.quote_teams FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
 -- tx_my_bookings reports which provider payments confirmed a booking (replay detection).
-GRANT SELECT ON finance.payment_attempts TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_view ON finance.payment_attempts FOR SELECT TO pitchgo_booking_owner USING (true);
+GRANT SELECT ON finance.payment_attempts TO tellus_booking_owner;
+CREATE POLICY booking_owner_view ON finance.payment_attempts FOR SELECT TO tellus_booking_owner USING (true);
 
 -- ---------------------------------------------------------------- gateways
 CREATE FUNCTION reservation.tx_quote(o uuid,a uuid,p tstzrange,ball text,fmt text,side_code text,team text,
@@ -177,12 +177,12 @@ BEGIN
    AND (k.status='CONFIRMED' OR (k.status='PENDING_PAYMENT' AND h.status='ACTIVE' AND h.expires_at>clock_timestamp()));
 END $$;
 
-ALTER FUNCTION reservation.tx_quote(uuid,uuid,tstzrange,text,text,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_my_bookings(uuid) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_hold(uuid) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_my_quote(uuid) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_occupancy(uuid[],uuid[],tstzrange) OWNER TO pitchgo_booking_owner;
+ALTER FUNCTION reservation.tx_quote(uuid,uuid,tstzrange,text,text,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_my_bookings(uuid) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_hold(uuid) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_my_quote(uuid) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_occupancy(uuid[],uuid[],tstzrange) OWNER TO tellus_booking_owner;
 REVOKE ALL ON FUNCTION reservation.tx_quote(uuid,uuid,tstzrange,text,text,text,text),
   reservation.tx_hold(uuid), reservation.tx_my_quote(uuid), reservation.tx_my_bookings(uuid), reservation.tx_occupancy(uuid[],uuid[],tstzrange) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION reservation.tx_quote(uuid,uuid,tstzrange,text,text,text,text),
-  reservation.tx_hold(uuid), reservation.tx_my_quote(uuid), reservation.tx_my_bookings(uuid), reservation.tx_occupancy(uuid[],uuid[],tstzrange) TO pitchgo_app;
+  reservation.tx_hold(uuid), reservation.tx_my_quote(uuid), reservation.tx_my_bookings(uuid), reservation.tx_occupancy(uuid[],uuid[],tstzrange) TO tellus_app;

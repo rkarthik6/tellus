@@ -32,7 +32,7 @@ export interface CancellationPolicy {
   grounds: number;
 }
 
-/** The app name shown by the admin web and the mobile app (0048). version 0: never saved (default "pitchGo"). */
+/** The app name shown by the admin web and the mobile app (0048). version 0: never saved (default "Tellus"). */
 export interface Branding {
   appName: string;
   version: number;

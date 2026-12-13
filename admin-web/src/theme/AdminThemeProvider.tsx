@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { adminPalettes, createAdminTheme, type AdminPalette } from './theme';
 
-const storageKey = 'pitchgo-admin-color-theme';
+const storageKey = 'tellus-admin-color-theme';
 
 function savedPalette(): AdminPalette {
   try {

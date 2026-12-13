@@ -5,7 +5,7 @@ gateways inside a transaction bound to the caller's mobile session (iam.mobile_b
 gateways authorise every call, record idempotency keys and write the audit log, so this module
 only validates input shapes (pydantic, in owner_api) and maps database errors to HTTP.
 
-Selection: PITCHGO_OWNER_STORE=postgres|memory. Default: the value of PITCHGO_BOOKING_STORE, so
+Selection: TELLUS_OWNER_STORE=postgres|memory. Default: the value of TELLUS_BOOKING_STORE, so
 `start-local.ps1 -BookingStore postgres` moves bookings and the owner workspace together.
 PostgreSQL mode needs the PostgreSQL identity store (the session must exist in iam.sessions).
 """
@@ -19,9 +19,9 @@ from sqlalchemy.exc import DBAPIError
 
 
 def enabled() -> bool:
-    name = os.getenv('PITCHGO_OWNER_STORE') or os.getenv('PITCHGO_BOOKING_STORE') or 'memory'
+    name = os.getenv('TELLUS_OWNER_STORE') or os.getenv('TELLUS_BOOKING_STORE') or 'memory'
     if name not in ('memory', 'postgres'):
-        raise RuntimeError('PITCHGO_OWNER_STORE must be "postgres" or "memory"')
+        raise RuntimeError('TELLUS_OWNER_STORE must be "postgres" or "memory"')
     return name == 'postgres'
 
 

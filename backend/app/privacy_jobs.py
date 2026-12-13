@@ -5,7 +5,7 @@ Deletion executor, per due request (30-day grace period over, not cancelled):
   1. compliance.tx_deletion_claim() checks for a legal hold (blocked requests stay PENDING), then revokes
      sessions, deletes devices and push tokens, anonymises the profile and identity, keeps bookings and finance
      under the pseudonymous account id, and records each step in compliance.deletion_actions. Committed.
-  2. The Firebase Auth user is deleted (PITCHGO_FIREBASE_DELETE_ENABLED=true; otherwise SKIPPED_DISABLED).
+  2. The Firebase Auth user is deleted (TELLUS_FIREBASE_DELETE_ENABLED=true; otherwise SKIPPED_DISABLED).
      A missing user counts as deleted. Any other Firebase error leaves the request IN_PROGRESS for the next run
      (the database steps are idempotent).
   3. compliance.tx_deletion_finish() replaces the Firebase UID, marks the account DELETED and the request COMPLETED.
@@ -27,7 +27,7 @@ from typing import Callable
 
 from sqlalchemy import text
 
-log = logging.getLogger('pitchgo.privacy')
+log = logging.getLogger('tellus.privacy')
 
 
 class FirebaseDeleteError(RuntimeError):
@@ -35,7 +35,7 @@ class FirebaseDeleteError(RuntimeError):
 
 
 def firebase_delete_enabled() -> bool:
-    return os.getenv('PITCHGO_FIREBASE_DELETE_ENABLED', 'false').strip().lower() == 'true'
+    return os.getenv('TELLUS_FIREBASE_DELETE_ENABLED', 'false').strip().lower() == 'true'
 
 
 def firebase_deleter(uid: str) -> str:

@@ -16,7 +16,7 @@ from app.admin_partner_api import Limit, Offset, Search, call
 from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1/admin/security', tags=['admin security'],
-                   dependencies=[Depends(limit('admin_data', 'PITCHGO_RATE_ADMIN_DATA', '300/60'))])
+                   dependencies=[Depends(limit('admin_data', 'TELLUS_RATE_ADMIN_DATA', '300/60'))])
 
 AdminRole = Literal['SUPER_ADMIN', 'OPERATIONS_ADMIN', 'VERIFICATION_ADMIN', 'FINANCE_ADMIN', 'SUPPORT_ADMIN',
                     'MARKETING_ADMIN', 'SECURITY_ADMIN', 'AUDITOR']

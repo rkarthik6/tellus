@@ -14,7 +14,7 @@ from app.admin_partner_api import Limit, Offset, call
 from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1/admin/reports', tags=['admin reports'],
-                   dependencies=[Depends(limit('admin_data', 'PITCHGO_RATE_ADMIN_DATA', '300/60'))])
+                   dependencies=[Depends(limit('admin_data', 'TELLUS_RATE_ADMIN_DATA', '300/60'))])
 
 Kind = Literal['BOOKINGS', 'REVENUE', 'GROUND_PERFORMANCE', 'OWNER_PERFORMANCE', 'CUSTOMER_ACQUISITION',
                'OCCUPANCY', 'CANCELLATIONS', 'CITY']

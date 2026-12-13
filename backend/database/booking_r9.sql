@@ -2,15 +2,15 @@
 -- non-superuser owner, plus the payment-provider webhook inbox.
 --
 -- Security model (architecture-review Phase 1 item 12):
---  * The API connects as the single runtime role pitchgo_app and, inside each transaction,
+--  * The API connects as the single runtime role tellus_app and, inside each transaction,
 --    runs set_config('app.actor_id', <user uuid>, true). The tx_* gateways derive the actor
 --    from that setting and refuse missing, malformed or inactive actors.
---  * The gateways are SECURITY DEFINER and owned by pitchgo_booking_owner, a NOLOGIN role
+--  * The gateways are SECURITY DEFINER and owned by tellus_booking_owner, a NOLOGIN role
 --    with no superuser and no BYPASSRLS. Before r9 the workflow functions only worked when
 --    run by the migration superuser, which bypasses RLS; that is why r6 revoked them.
 --  * The owner receives EXECUTE on the inner workflow functions instead of owning them:
 --    granting is the smaller change. The inner functions keep their invoker semantics and
---    stay revoked from PUBLIC, pitchgo_app and the executor role.
+--    stay revoked from PUBLIC, tellus_app and the executor role.
 --  * The owner receives explicit table privileges plus RLS policies scoped TO the owner only.
 --    Policies are row-unrestricted on purpose: availability and double-booking checks must
 --    see every customer's rows. Per-customer ownership is enforced inside the gateways.
@@ -24,75 +24,75 @@
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_booking_owner') THEN
-   CREATE ROLE pitchgo_booking_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_booking_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_booking_owner') THEN
+   CREATE ROLE tellus_booking_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_booking_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_booking_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_booking_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_booking_owner') THEN
-   RAISE EXCEPTION 'pitchgo_booking_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_booking_owner') THEN
+   RAISE EXCEPTION 'tellus_booking_owner must have no members';
  END IF;
 END $$;
 
-GRANT USAGE ON SCHEMA reservation,venue,master,finance,operations,iam,organization TO pitchgo_booking_owner;
+GRANT USAGE ON SCHEMA reservation,venue,master,finance,operations,iam,organization TO tellus_booking_owner;
 
 -- Reference data: read only.
 GRANT SELECT ON venue.area_resources,venue.area_ball_types,venue.area_match_formats,
   venue.operating_hours,venue.special_hours,venue.price_rules,venue.booking_policies,venue.cancellation_rules,
-  master.ball_types,master.match_formats,reservation.maintenance_blocks TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_read ON venue.area_resources FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON venue.area_ball_types FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON venue.area_match_formats FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON venue.operating_hours FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON venue.special_hours FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON venue.price_rules FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON venue.booking_policies FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON venue.cancellation_rules FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON master.ball_types FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON master.match_formats FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_read ON reservation.maintenance_blocks FOR SELECT TO pitchgo_booking_owner USING (true);
+  master.ball_types,master.match_formats,reservation.maintenance_blocks TO tellus_booking_owner;
+CREATE POLICY booking_owner_read ON venue.area_resources FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON venue.area_ball_types FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON venue.area_match_formats FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON venue.operating_hours FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON venue.special_hours FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON venue.price_rules FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON venue.booking_policies FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON venue.cancellation_rules FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON master.ball_types FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON master.match_formats FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_read ON reservation.maintenance_blocks FOR SELECT TO tellus_booking_owner USING (true);
 
 -- Lock-only rows: SELECT ... FOR UPDATE is allowed, any real UPDATE fails WITH CHECK.
-GRANT SELECT, UPDATE(status) ON iam.users TO pitchgo_booking_owner;
-GRANT SELECT, UPDATE(name) ON organization.organizations TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_read ON iam.users FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_lock ON iam.users FOR UPDATE TO pitchgo_booking_owner USING (true) WITH CHECK (false);
-CREATE POLICY booking_owner_read ON organization.organizations FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_lock ON organization.organizations FOR UPDATE TO pitchgo_booking_owner USING (true) WITH CHECK (false);
+GRANT SELECT, UPDATE(status) ON iam.users TO tellus_booking_owner;
+GRANT SELECT, UPDATE(name) ON organization.organizations TO tellus_booking_owner;
+CREATE POLICY booking_owner_read ON iam.users FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_lock ON iam.users FOR UPDATE TO tellus_booking_owner USING (true) WITH CHECK (false);
+CREATE POLICY booking_owner_read ON organization.organizations FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_lock ON organization.organizations FOR UPDATE TO tellus_booking_owner USING (true) WITH CHECK (false);
 -- acquire_session locks the playing area; single_funded_payment, funding_balance and
 -- reserve_funded_refund lock joined payment orders and allocations (FOR UPDATE without OF).
-GRANT SELECT, UPDATE(ground_id) ON venue.playing_areas TO pitchgo_booking_owner;
-GRANT SELECT, UPDATE(status) ON finance.payment_orders TO pitchgo_booking_owner;
-GRANT SELECT, UPDATE(amount_minor) ON finance.payment_allocations TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_read ON venue.playing_areas FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_lock ON venue.playing_areas FOR UPDATE TO pitchgo_booking_owner USING (true) WITH CHECK (false);
-CREATE POLICY booking_owner_read ON finance.payment_orders FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_lock ON finance.payment_orders FOR UPDATE TO pitchgo_booking_owner USING (true) WITH CHECK (false);
-CREATE POLICY booking_owner_read ON finance.payment_allocations FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_lock ON finance.payment_allocations FOR UPDATE TO pitchgo_booking_owner USING (true) WITH CHECK (false);
+GRANT SELECT, UPDATE(ground_id) ON venue.playing_areas TO tellus_booking_owner;
+GRANT SELECT, UPDATE(status) ON finance.payment_orders TO tellus_booking_owner;
+GRANT SELECT, UPDATE(amount_minor) ON finance.payment_allocations TO tellus_booking_owner;
+CREATE POLICY booking_owner_read ON venue.playing_areas FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_lock ON venue.playing_areas FOR UPDATE TO tellus_booking_owner USING (true) WITH CHECK (false);
+CREATE POLICY booking_owner_read ON finance.payment_orders FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_lock ON finance.payment_orders FOR UPDATE TO tellus_booking_owner USING (true) WITH CHECK (false);
+CREATE POLICY booking_owner_read ON finance.payment_allocations FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_lock ON finance.payment_allocations FOR UPDATE TO tellus_booking_owner USING (true) WITH CHECK (false);
 
 -- Workflow state the gateways create and change.
 GRANT SELECT, INSERT ON reservation.quotes,reservation.booking_price_snapshots,reservation.cancellations,
-  reservation.reschedules,reservation.booking_status_history,finance.refunds TO pitchgo_booking_owner;
-GRANT SELECT, INSERT, UPDATE ON reservation.holds,reservation.bookings,reservation.match_sessions TO pitchgo_booking_owner;
-GRANT SELECT, INSERT, UPDATE, DELETE ON reservation.participation_rights,reservation.resource_allocations TO pitchgo_booking_owner;
-GRANT SELECT, UPDATE(refunded_minor) ON finance.payments TO pitchgo_booking_owner;
-GRANT INSERT ON operations.outbox_events TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_rw ON reservation.quotes FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.booking_price_snapshots FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.cancellations FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.reschedules FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.booking_status_history FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.holds FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.bookings FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.match_sessions FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.participation_rights FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON reservation.resource_allocations FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_rw ON finance.refunds FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_read ON finance.payments FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_refund ON finance.payments FOR UPDATE TO pitchgo_booking_owner USING (true) WITH CHECK (true);
-CREATE POLICY booking_owner_insert ON operations.outbox_events FOR INSERT TO pitchgo_booking_owner WITH CHECK (true);
+  reservation.reschedules,reservation.booking_status_history,finance.refunds TO tellus_booking_owner;
+GRANT SELECT, INSERT, UPDATE ON reservation.holds,reservation.bookings,reservation.match_sessions TO tellus_booking_owner;
+GRANT SELECT, INSERT, UPDATE, DELETE ON reservation.participation_rights,reservation.resource_allocations TO tellus_booking_owner;
+GRANT SELECT, UPDATE(refunded_minor) ON finance.payments TO tellus_booking_owner;
+GRANT INSERT ON operations.outbox_events TO tellus_booking_owner;
+CREATE POLICY booking_owner_rw ON reservation.quotes FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.booking_price_snapshots FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.cancellations FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.reschedules FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.booking_status_history FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.holds FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.bookings FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.match_sessions FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.participation_rights FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON reservation.resource_allocations FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_rw ON finance.refunds FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_read ON finance.payments FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_refund ON finance.payments FOR UPDATE TO tellus_booking_owner USING (true) WITH CHECK (true);
+CREATE POLICY booking_owner_insert ON operations.outbox_events FOR INSERT TO tellus_booking_owner WITH CHECK (true);
 
 -- Inner workflow functions: EXECUTE for the owner only (see header).
 GRANT EXECUTE ON FUNCTION
@@ -112,7 +112,7 @@ GRANT EXECUTE ON FUNCTION
   reservation.single_funded_payment(uuid,uuid,bigint),
   finance.reserve_refund(uuid,uuid,uuid,bigint),
   venue.resolve_price(uuid,uuid,timestamp with time zone,timestamp with time zone)
-TO pitchgo_booking_owner;
+TO tellus_booking_owner;
 
 CREATE FUNCTION reservation.tx_actor() RETURNS uuid LANGUAGE plpgsql STABLE SET search_path=pg_catalog AS $$
 DECLARE raw text:=current_setting('app.actor_id',true); actor uuid;
@@ -171,9 +171,9 @@ CREATE TABLE finance.provider_webhook_inbox (
 );
 ALTER TABLE finance.provider_webhook_inbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE finance.provider_webhook_inbox FORCE ROW LEVEL SECURITY;
-REVOKE ALL ON finance.provider_webhook_inbox FROM PUBLIC, pitchgo_app;
-GRANT SELECT, INSERT, UPDATE ON finance.provider_webhook_inbox TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_rw ON finance.provider_webhook_inbox FOR ALL TO pitchgo_booking_owner USING (true) WITH CHECK (true);
+REVOKE ALL ON finance.provider_webhook_inbox FROM PUBLIC, tellus_app;
+GRANT SELECT, INSERT, UPDATE ON finance.provider_webhook_inbox TO tellus_booking_owner;
+CREATE POLICY booking_owner_rw ON finance.provider_webhook_inbox FOR ALL TO tellus_booking_owner USING (true) WITH CHECK (true);
 
 CREATE FUNCTION finance.tx_inbox_receive(p_provider text,p_event_id text,p_event_type text,p_payload_sha256 text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -184,21 +184,21 @@ BEGIN
  RETURN FOUND;
 END $$;
 
-ALTER FUNCTION reservation.tx_actor() OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_issue_quote(uuid,uuid,tstzrange,text,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_accept_quote(uuid,uuid) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_cancel_paid(uuid,uuid,uuid) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_move_booking(uuid,uuid,uuid,tstzrange,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_inbox_receive(text,text,text,text) OWNER TO pitchgo_booking_owner;
+ALTER FUNCTION reservation.tx_actor() OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_issue_quote(uuid,uuid,tstzrange,text,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_accept_quote(uuid,uuid) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_cancel_paid(uuid,uuid,uuid) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_move_booking(uuid,uuid,uuid,tstzrange,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_inbox_receive(text,text,text,text) OWNER TO tellus_booking_owner;
 
 REVOKE ALL ON FUNCTION reservation.tx_actor(),
   reservation.tx_issue_quote(uuid,uuid,tstzrange,text,text,text),reservation.tx_accept_quote(uuid,uuid),
   reservation.tx_cancel_paid(uuid,uuid,uuid),reservation.tx_move_booking(uuid,uuid,uuid,tstzrange,text,text),
   finance.tx_inbox_receive(text,text,text,text)
 FROM PUBLIC;
-GRANT USAGE ON SCHEMA reservation, finance TO pitchgo_app;
+GRANT USAGE ON SCHEMA reservation, finance TO tellus_app;
 GRANT EXECUTE ON FUNCTION
   reservation.tx_issue_quote(uuid,uuid,tstzrange,text,text,text),reservation.tx_accept_quote(uuid,uuid),
   reservation.tx_cancel_paid(uuid,uuid,uuid),reservation.tx_move_booking(uuid,uuid,uuid,tstzrange,text,text),
   finance.tx_inbox_receive(text,text,text,text)
-TO pitchgo_app;
+TO tellus_app;

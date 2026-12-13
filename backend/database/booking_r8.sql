@@ -22,4 +22,4 @@ BEGIN
  END LOOP;
  IF remaining<>0 THEN RAISE EXCEPTION 'insufficient refundable balance'; END IF;
 END $$;
-REVOKE ALL ON FUNCTION reservation.reserve_funded_refund(uuid,uuid,bigint,bigint) FROM PUBLIC,pitchgo_app,pitchgo_booking_executor;
+REVOKE ALL ON FUNCTION reservation.reserve_funded_refund(uuid,uuid,bigint,bigint) FROM PUBLIC,tellus_app,tellus_booking_executor;

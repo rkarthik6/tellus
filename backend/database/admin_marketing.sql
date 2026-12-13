@@ -1,7 +1,7 @@
 -- Migration 0037: admin web phase 9, marketing and content (ADM-075–082).
 --
 -- Gateways operations.mkt_* (and operations.admin_notifications) are SECURITY DEFINER, owned by the new
--- NOLOGIN role pitchgo_engagement_owner. Each starts with iam.admin_require(permission) (0024): reads need
+-- NOLOGIN role tellus_engagement_owner. Each starts with iam.admin_require(permission) (0024): reads need
 -- marketing:view, writes need marketing:manage, and every write is audited through operations.admin_audit.
 --
 -- Nothing here reaches customers. The mobile app and the booking engine read none of these tables:
@@ -23,14 +23,14 @@
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_engagement_owner') THEN
-   CREATE ROLE pitchgo_engagement_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_engagement_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_engagement_owner') THEN
+   CREATE ROLE tellus_engagement_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_engagement_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_engagement_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_engagement_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_engagement_owner') THEN
-   RAISE EXCEPTION 'pitchgo_engagement_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_engagement_owner') THEN
+   RAISE EXCEPTION 'tellus_engagement_owner must have no members';
  END IF;
 END $$;
 
@@ -107,37 +107,37 @@ ALTER TABLE engagement.faqs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engagement.faqs FORCE ROW LEVEL SECURITY;
 
 -- 2. Privileges of the gateway owner --------------------------------------------------------
-GRANT USAGE ON SCHEMA operations, engagement, communication, compliance, organization, venue, iam, master TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT, UPDATE(position, headline, ends_at, updated_by, updated_at, version) ON engagement.featured_grounds TO pitchgo_engagement_owner;
+GRANT USAGE ON SCHEMA operations, engagement, communication, compliance, organization, venue, iam, master TO tellus_engagement_owner;
+GRANT SELECT, INSERT, UPDATE(position, headline, ends_at, updated_by, updated_at, version) ON engagement.featured_grounds TO tellus_engagement_owner;
 GRANT SELECT, INSERT, UPDATE(name, channel, audience, city_id, title, body, planned_for, status, updated_by, updated_at, version)
-  ON engagement.campaigns TO pitchgo_engagement_owner;
+  ON engagement.campaigns TO tellus_engagement_owner;
 GRANT SELECT, INSERT, UPDATE(audience, category, question, answer, position, status, updated_by, updated_at, version)
-  ON engagement.faqs TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT, UPDATE(status, ends_at) ON engagement.promotions TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT ON engagement.coupons TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT, UPDATE(ends_at), DELETE ON communication.announcements TO pitchgo_engagement_owner;
+  ON engagement.faqs TO tellus_engagement_owner;
+GRANT SELECT, INSERT, UPDATE(status, ends_at) ON engagement.promotions TO tellus_engagement_owner;
+GRANT SELECT, INSERT ON engagement.coupons TO tellus_engagement_owner;
+GRANT SELECT, INSERT, UPDATE(ends_at), DELETE ON communication.announcements TO tellus_engagement_owner;
 GRANT SELECT ON engagement.coupon_redemptions, communication.notifications, communication.deliveries,
   compliance.legal_documents, compliance.terms_acceptances, operations.files, organization.organizations,
-  venue.grounds, iam.users, master.cities TO pitchgo_engagement_owner;
+  venue.grounds, iam.users, master.cities TO tellus_engagement_owner;
 
 DO $$
 DECLARE t text;
 BEGIN
  FOREACH t IN ARRAY ARRAY['engagement.featured_grounds','engagement.campaigns','engagement.faqs','engagement.promotions',
    'engagement.coupons','communication.announcements'] LOOP
-   EXECUTE format('CREATE POLICY engagement_owner_all ON %s FOR ALL TO pitchgo_engagement_owner USING (true) WITH CHECK (true)', t);
+   EXECUTE format('CREATE POLICY engagement_owner_all ON %s FOR ALL TO tellus_engagement_owner USING (true) WITH CHECK (true)', t);
  END LOOP;
  FOREACH t IN ARRAY ARRAY['engagement.coupon_redemptions','communication.notifications','communication.deliveries',
    'compliance.legal_documents','compliance.terms_acceptances','operations.files','organization.organizations',
    'venue.grounds','iam.users','master.cities'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY engagement_owner_read ON %s FOR SELECT TO pitchgo_engagement_owner USING (true)', t);
+     EXECUTE format('CREATE POLICY engagement_owner_read ON %s FOR SELECT TO tellus_engagement_owner USING (true)', t);
    END IF;
  END LOOP;
 END $$;
 
 GRANT EXECUTE ON FUNCTION iam.admin_require(text), iam.admin_can(uuid,text), operations.admin_audit(uuid,text,text,uuid,jsonb),
-  operations.admin_ts(timestamptz), iam.mask_phone(text) TO pitchgo_engagement_owner;
+  operations.admin_ts(timestamptz), iam.mask_phone(text) TO tellus_engagement_owner;
 
 -- 3. Helpers ---------------------------------------------------------------------------------
 CREATE FUNCTION operations.mkt_text(v text, lo int, hi int, what text) RETURNS text
@@ -598,12 +598,12 @@ DECLARE f text;
    'operations.mkt_legal_documents()','operations.admin_notifications(text,text,text,int,int)'];
 BEGIN
  FOREACH f IN ARRAY helpers || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_engagement_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_engagement_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    FOREACH f IN ARRAY gateways LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;

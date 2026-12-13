@@ -25,7 +25,7 @@ from app.identity_store import POSTGRES
 from app.rate_limit import limit
 
 admin_router = APIRouter(prefix='/api/v1/admin/finance', tags=['admin finance documents'],
-                         dependencies=[Depends(limit('admin_data', 'PITCHGO_RATE_ADMIN_DATA', '300/60'))])
+                         dependencies=[Depends(limit('admin_data', 'TELLUS_RATE_ADMIN_DATA', '300/60'))])
 user_router = APIRouter(prefix='/api/v1', tags=['finance documents'])
 
 DocKind = Literal['CUSTOMER_BOOKING', 'PLATFORM_COMMISSION', 'CREDIT_NOTE', 'DEBIT_NOTE']

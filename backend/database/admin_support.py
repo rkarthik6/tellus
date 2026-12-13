@@ -21,14 +21,14 @@ from app.main import app
 
 client = TestClient(app)
 
-ENV = dict(APP_ENV='test', PITCHGO_DEMO_BOOKING='1', PITCHGO_LOCAL_AUTH='1', PITCHGO_IDENTITY_STORE='postgres',
-           PITCHGO_BOOKING_STORE='postgres', PITCHGO_RATE_SESSION='0/60', PITCHGO_RATE_ADMIN_DATA='0/60')
+ENV = dict(APP_ENV='test', TELLUS_DEMO_BOOKING='1', TELLUS_LOCAL_AUTH='1', TELLUS_IDENTITY_STORE='postgres',
+           TELLUS_BOOKING_STORE='postgres', TELLUS_RATE_SESSION='0/60', TELLUS_RATE_ADMIN_DATA='0/60')
 
 
 def connect_admin():
     url = os.environ.get('MIGRATION_DATABASE_URL')
-    if not url or not os.environ.get('DATABASE_URL') or not os.environ.get('PITCHGO_MFA_ENCRYPTION_KEY'):
-        pytest.fail('MIGRATION_DATABASE_URL, DATABASE_URL and PITCHGO_MFA_ENCRYPTION_KEY are required')
+    if not url or not os.environ.get('DATABASE_URL') or not os.environ.get('TELLUS_MFA_ENCRYPTION_KEY'):
+        pytest.fail('MIGRATION_DATABASE_URL, DATABASE_URL and TELLUS_MFA_ENCRYPTION_KEY are required')
     return psycopg.connect(url, autocommit=True)
 
 
@@ -50,7 +50,7 @@ def make_admins(db, run: str, prefix: str, roles: dict[str, str]) -> dict:
     """{'ops': 'OPERATIONS_ADMIN', ...} -> {'ops': {'id': uuid, 'token': str}, ...}"""
     out = {}
     for key, role in roles.items():
-        uid, _ = provision_admin(db, email=f'{prefix}-{key}.{run}@pitchgo.test', name=f'{prefix} {key}', firebase_uid=f'{prefix}-{key}-{run}', roles=[role])
+        uid, _ = provision_admin(db, email=f'{prefix}-{key}.{run}@tellus.test', name=f'{prefix} {key}', firebase_uid=f'{prefix}-{key}-{run}', roles=[role])
         out[key] = dict(id=uid, token=admin_session(db, uid))
     return out
 

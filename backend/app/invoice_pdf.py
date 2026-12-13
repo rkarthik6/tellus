@@ -173,7 +173,7 @@ def _assemble(content: bytes) -> bytes:
         b'<< /Length ' + str(len(content)).encode() + b' >>\nstream\n' + content + b'\nendstream',
         b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
         b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-        b'<< /Title (' + _text(WATERMARK).encode('cp1252') + b') /Producer (pitchGo) >>',
+        b'<< /Title (' + _text(WATERMARK).encode('cp1252') + b') /Producer (Tellus) >>',
     ]
     out = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
     offsets = []

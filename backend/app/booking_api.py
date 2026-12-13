@@ -32,7 +32,7 @@ class Payment(BaseModel):
     request_id:uuid.UUID
     outcome:Literal['SUCCESS','FAILURE']
 def enabled():
-    return runtime_profile.simulators_allowed() and os.getenv('PITCHGO_DEMO_BOOKING') == '1'
+    return runtime_profile.simulators_allowed() and os.getenv('TELLUS_DEMO_BOOKING') == '1'
 
 def actor(ctx):
     if not enabled(): raise HTTPException(503,'Simulator disabled')

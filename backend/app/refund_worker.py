@@ -14,8 +14,8 @@ A network error, 5xx, 429 or 401 rolls the transaction back and leaves the event
 A permanent 4xx rejection (or a mismatching refund) is recorded as MANUAL_REVIEW and not retried.
 Amounts and payment ids always come from the database. Live keys are refused by rp.config().
 
-Run: in the API process (PAYMENT_PROVIDER=razorpay, PITCHGO_BOOKING_STORE=postgres,
-PITCHGO_REFUND_WORKER not '0'), or once from a shell: python -m app.refund_worker
+Run: in the API process (PAYMENT_PROVIDER=razorpay, TELLUS_BOOKING_STORE=postgres,
+TELLUS_REFUND_WORKER not '0'), or once from a shell: python -m app.refund_worker
 """
 import logging
 import os
@@ -27,7 +27,7 @@ from sqlalchemy import text
 
 from app import payments_razorpay as rp
 
-log = logging.getLogger('pitchgo.refunds')
+log = logging.getLogger('tellus.refunds')
 BATCH = 20
 
 
@@ -57,7 +57,7 @@ def call(method: str, path: str, **kwargs) -> dict:
 
 
 def enabled() -> bool:
-    if os.getenv('PITCHGO_REFUND_WORKER', '1') == '0' or os.getenv('PITCHGO_BOOKING_STORE') != 'postgres':
+    if os.getenv('TELLUS_REFUND_WORKER', '1') == '0' or os.getenv('TELLUS_BOOKING_STORE') != 'postgres':
         return False
     try:
         rp.config()
@@ -78,7 +78,7 @@ def deliver_one(conn) -> str | None:
         if refund is None:
             refund = call('POST', f'/payments/{payment}/refund', json={
                 'amount': amount, 'speed': 'normal', 'receipt': event,
-                'notes': {'refund_id': str(row['refund_id']), 'source': 'pitchgo-refund-worker'},
+                'notes': {'refund_id': str(row['refund_id']), 'source': 'tellus-refund-worker'},
             })
         if refund.get('amount') != amount or refund.get('status') == 'failed':
             raise Rejected(f"refund {refund.get('id')} amount {refund.get('amount')} status {refund.get('status')}")
@@ -118,7 +118,7 @@ _stop = threading.Event()
 def start_background(interval: float | None = None) -> threading.Thread | None:
     if not enabled():
         return None
-    interval = interval or float(os.getenv('PITCHGO_REFUND_INTERVAL', '30'))
+    interval = interval or float(os.getenv('TELLUS_REFUND_INTERVAL', '30'))
 
     def loop():
         while not _stop.wait(interval):
@@ -126,7 +126,7 @@ def start_background(interval: float | None = None) -> threading.Thread | None:
                 run_once()
             except Exception:  # keep the worker alive; the event stays pending
                 log.exception('refund worker run failed')
-    thread = threading.Thread(target=loop, name='pitchgo-refund-worker', daemon=True)
+    thread = threading.Thread(target=loop, name='tellus-refund-worker', daemon=True)
     thread.start()
     log.info('refund worker started interval=%ss', interval)
     return thread
@@ -140,5 +140,5 @@ if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
     if not enabled():
         raise SystemExit('Refund worker disabled: needs PAYMENT_PROVIDER=razorpay with a rzp_test_ key, '
-                         'PITCHGO_BOOKING_STORE=postgres and APP_ENV local/test')
+                         'TELLUS_BOOKING_STORE=postgres and APP_ENV local/test')
     print(run_once())

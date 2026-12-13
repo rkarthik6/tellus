@@ -7,7 +7,7 @@ process knows: configuration presence, never secret values.
 Maintenance mode: while operations.system_settings 'maintenance_mode' is enabled, customer routes return 503 with
 the admin's message. Admin, auth and health routes stay open. The state is cached for 15 seconds and the check
 fails open (a database error never blocks customers). Under APP_ENV=test the check runs only with
-PITCHGO_MAINTENANCE_CHECK=1, so other test suites are unaffected.
+TELLUS_MAINTENANCE_CHECK=1, so other test suites are unaffected.
 """
 import json
 import os
@@ -26,7 +26,7 @@ from app.db import engine
 from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1/admin', tags=['admin master data and settings'],
-                   dependencies=[Depends(limit('admin_data', 'PITCHGO_RATE_ADMIN_DATA', '300/60'))])
+                   dependencies=[Depends(limit('admin_data', 'TELLUS_RATE_ADMIN_DATA', '300/60'))])
 
 STARTED = time.time()
 MasterKind = Literal['countries', 'states', 'cities', 'localities', 'ball_types', 'match_formats', 'facility_types', 'tax_categories']
@@ -184,9 +184,9 @@ def firebase(scope: AdminScope = Depends(require('settings:view'))):
         'projectId': os.getenv('FIREBASE_PROJECT_ID') or None,
         'credentialsConfigured': bool(creds),
         'credentialsFilePresent': bool(creds) and os.path.isfile(creds),
-        'localDevSignIn': os.getenv('PITCHGO_LOCAL_AUTH') == '1',
-        'mockIdentity': os.getenv('PITCHGO_MOCK_IDENTITY') == '1',
-        'identityStore': os.getenv('PITCHGO_IDENTITY_STORE') or ('postgres' if os.getenv('DATABASE_URL') else 'memory'),
+        'localDevSignIn': os.getenv('TELLUS_LOCAL_AUTH') == '1',
+        'mockIdentity': os.getenv('TELLUS_MOCK_IDENTITY') == '1',
+        'identityStore': os.getenv('TELLUS_IDENTITY_STORE') or ('postgres' if os.getenv('DATABASE_URL') else 'memory'),
     }
 
 
@@ -207,7 +207,7 @@ def health(scope: AdminScope = Depends(require('settings:view'))):
         'database': {'reachable': True, 'roundTripMs': db_ms, 'migration': status['migration'], 'postgres': status['postgres'],
                      'time': status['databaseTime']},
         'redis': {'configured': bool(os.getenv('REDIS_URL')), 'reachable': redis_ok},
-        'stores': {name.lower(): os.getenv(f'PITCHGO_{name}_STORE') or None for name in ('BOOKING', 'OWNER', 'IDENTITY')},
+        'stores': {name.lower(): os.getenv(f'TELLUS_{name}_STORE') or None for name in ('BOOKING', 'OWNER', 'IDENTITY')},
     }
 
 
@@ -232,8 +232,8 @@ TTL = 15.0
 
 def _check_enabled() -> bool:
     if os.getenv('APP_ENV', 'local') == 'test':
-        return os.getenv('PITCHGO_MAINTENANCE_CHECK') == '1'
-    return bool(os.getenv('DATABASE_URL')) and os.getenv('PITCHGO_MAINTENANCE_CHECK', '1') != '0'
+        return os.getenv('TELLUS_MAINTENANCE_CHECK') == '1'
+    return bool(os.getenv('DATABASE_URL')) and os.getenv('TELLUS_MAINTENANCE_CHECK', '1') != '0'
 
 
 def maintenance_state() -> dict | None:
@@ -256,16 +256,16 @@ def maintenance_response(request: Request) -> JSONResponse | None:
         return None
     state = maintenance_state()
     if state and state.get('enabled'):
-        return JSONResponse(status_code=503, content={'detail': state.get('message') or 'pitchGo is under maintenance.', 'maintenance': True},
+        return JSONResponse(status_code=503, content={'detail': state.get('message') or 'Tellus is under maintenance.', 'maintenance': True},
                             headers={'Retry-After': '300'})
     return None
 
 
 # ---------- public branding (0048) ----------
-# The app name the admin web and the mobile app show ("pitchGo" until an admin changes it in ADM-109).
+# The app name the admin web and the mobile app show ("Tellus" until an admin changes it in ADM-109).
 # No sign-in needed: the sign-in screens show it too. Cached briefly; falls back to the default if the database is down.
 public_router = APIRouter(prefix='/api/v1', tags=['branding'])
-DEFAULT_BRANDING = {'appName': 'pitchGo'}
+DEFAULT_BRANDING = {'appName': 'Tellus'}
 BRANDING_TTL = 30.0
 _branding: dict = {'at': 0.0, 'value': DEFAULT_BRANDING}
 

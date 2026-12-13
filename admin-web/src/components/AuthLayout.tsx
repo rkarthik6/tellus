@@ -38,7 +38,7 @@ export function AuthLayout({ title, subtitle, screenId, children }: { title: str
             </CardContent>
           </Card>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 3 }}>
-            Authorized pitchGo staff only. Access is logged and monitored.
+            Authorized Tellus staff only. Access is logged and monitored.
           </Typography>
         </Box>
       </Box>

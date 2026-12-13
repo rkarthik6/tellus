@@ -4,7 +4,7 @@ The engagement.cx_* / owner_* gateways resolve the caller from the bound mobile 
 (own completed booking, one review per booking, 1-5 rating, 5-500 characters, hidden reviews excluded). This module
 validates shapes, maps catalogue ground ids (demo-<city>-<n>) to database ids and maps SQLSTATEs to HTTP.
 
-Needs the PostgreSQL identity and booking stores (PITCHGO_IDENTITY_STORE=postgres, PITCHGO_BOOKING_STORE=postgres);
+Needs the PostgreSQL identity and booking stores (TELLUS_IDENTITY_STORE=postgres, TELLUS_BOOKING_STORE=postgres);
 otherwise 503, because the in-memory simulators keep no reviews.
 """
 import json

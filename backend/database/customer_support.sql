@@ -6,7 +6,7 @@
 --
 -- Visibility of support_messages kinds:
 --   CUSTOMER  the customer (or what an admin logged that the customer said)   customer, owner*, admin
---   REPLY     pitchGo support's reply                                         customer, owner*, admin
+--   REPLY     Tellus support's reply                                         customer, owner*, admin
 --   OWNER     the ground owner's reply (new in 0042)                          customer, owner*, admin
 --   NOTE      internal note                                                   admin only
 --   EVENT     status / assignment log                                         admin only
@@ -45,7 +45,7 @@ UPDATE operations.support_tickets t SET first_response_at = (SELECT min(m.create
 
 -- 2. Privileges ------------------------------------------------------------------------------
 GRANT UPDATE(first_response_at, escalated, escalated_at, recommendation, recommended_minor)
-  ON operations.support_tickets TO pitchgo_engagement_owner;
+  ON operations.support_tickets TO tellus_engagement_owner;
 
 -- 3. Helpers ---------------------------------------------------------------------------------
 CREATE FUNCTION operations.support_sla(t operations.support_tickets) RETURNS jsonb
@@ -99,7 +99,7 @@ CREATE FUNCTION operations.support_public_thread(p_ticket uuid, p_viewer uuid) R
 LANGUAGE sql STABLE SET search_path=pg_catalog AS $$
  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'body', m.body, 'createdAt', m.created_at,
    'mine', m.author_id = p_viewer,
-   'author', CASE m.kind WHEN 'REPLY' THEN 'pitchGo support'
+   'author', CASE m.kind WHEN 'REPLY' THEN 'Tellus support'
                          WHEN 'OWNER' THEN 'Ground owner'
                          ELSE (SELECT engagement.public_name(u.display_name) FROM iam.users u WHERE u.id = t.customer_id) END)
    ORDER BY m.created_at, m.id), '[]'::jsonb)
@@ -373,12 +373,12 @@ DECLARE f text;
    'operations.cx_ticket_reply(uuid,text)','operations.owner_complaints(text,int,int)','operations.owner_complaint_reply(uuid,text)'];
 BEGIN
  FOREACH f IN ARRAY helpers || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_engagement_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_engagement_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    FOREACH f IN ARRAY gateways LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;

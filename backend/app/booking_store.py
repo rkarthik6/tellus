@@ -1,12 +1,12 @@
 """PostgreSQL booking store behind the /api/v1/demo/bookings contracts (migration 0018).
 
-Selected with PITCHGO_BOOKING_STORE=postgres (default: memory, the in-process simulator).
+Selected with TELLUS_BOOKING_STORE=postgres (default: memory, the in-process simulator).
 The Postgres store needs the Postgres identity store, because every call runs inside
 identity_store.POSTGRES.bound(), which binds app.actor_id for the r9/0018 tx_* gateways.
 
 Mapping between the app's demo ids and database rows:
   * Each demo ground (demo-<city>-<i>) is one organization with one playing area. Ids are
-    md5('pitchgo-demo:<kind>:<ground id>') as a UUID, the same formula as demo_catalogue.sql.
+    md5('tellus-demo:<kind>:<ground id>') as a UUID, the same formula as demo_catalogue.sql.
   * A session id "<ground>:<date>:<PERIOD>:<i>" is the 90-minute Asia/Kolkata period that
     details_api.sample_availability describes; the booking id doubles as the hold id.
 
@@ -37,7 +37,7 @@ POLICY = 'Demo only: no money collected; full refund at any notice.'
 
 
 def demo_uuid(kind: str, ground_id: str) -> uuid.UUID:
-    return uuid.UUID(hashlib.md5(f'pitchgo-demo:{kind}:{ground_id}'.encode(), usedforsecurity=False).hexdigest())
+    return uuid.UUID(hashlib.md5(f'tellus-demo:{kind}:{ground_id}'.encode(), usedforsecurity=False).hexdigest())
 
 
 GROUNDS = [f'demo-{c}-{i}' for c in range(len(CITIES)) for i in range(12)]
@@ -45,9 +45,9 @@ GROUND_BY_AREA = {demo_uuid('area', g): g for g in GROUNDS}
 
 
 def enabled() -> bool:
-    name = os.getenv('PITCHGO_BOOKING_STORE', 'memory')
+    name = os.getenv('TELLUS_BOOKING_STORE', 'memory')
     if name not in ('memory', 'postgres'):
-        raise RuntimeError('PITCHGO_BOOKING_STORE must be "postgres" or "memory"')
+        raise RuntimeError('TELLUS_BOOKING_STORE must be "postgres" or "memory"')
     return name == 'postgres'
 
 

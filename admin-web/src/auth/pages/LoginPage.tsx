@@ -49,7 +49,7 @@ export function LoginPage() {
   const notice = state?.notice ?? (lastSignOutReason ? SIGN_OUT_MESSAGES[lastSignOutReason] : undefined);
 
   return (
-    <AuthLayout screenId="ADM-001" title="Sign in" subtitle="Use your pitchGo staff account. You'll confirm with your authenticator app next.">
+    <AuthLayout screenId="ADM-001" title="Sign in" subtitle="Use your Tellus staff account. You'll confirm with your authenticator app next.">
       <Box component="form" noValidate onSubmit={onSubmit}>
         <Stack spacing={2.5}>
           {notice && !error && <Alert severity="info">{notice}</Alert>}

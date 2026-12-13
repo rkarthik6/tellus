@@ -7,7 +7,7 @@ Two interchangeable stores:
   MemoryStore    the original single-process dicts. Kept for unit tests and offline
                  development; state is lost on restart and it cannot run with several workers.
 
-Selection: PITCHGO_IDENTITY_STORE=postgres|memory. Default: postgres when DATABASE_URL is set.
+Selection: TELLUS_IDENTITY_STORE=postgres|memory. Default: postgres when DATABASE_URL is set.
 Session dicts have the same shape in both stores:
   {uid (Firebase UID), user_id, id (session id), installation_id, platform, app_version, expires (epoch s)}
 """
@@ -317,9 +317,9 @@ POSTGRES = PostgresStore()
 
 
 def store():
-    name = os.getenv('PITCHGO_IDENTITY_STORE') or ('postgres' if os.getenv('DATABASE_URL') else 'memory')
+    name = os.getenv('TELLUS_IDENTITY_STORE') or ('postgres' if os.getenv('DATABASE_URL') else 'memory')
     if name == 'postgres':
         return POSTGRES
     if name == 'memory':
         return MEMORY
-    raise RuntimeError('PITCHGO_IDENTITY_STORE must be "postgres" or "memory"')
+    raise RuntimeError('TELLUS_IDENTITY_STORE must be "postgres" or "memory"')

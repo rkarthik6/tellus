@@ -14,7 +14,7 @@ function load(): Promise<string> {
   return loading;
 }
 
-/** The editable app name ("pitchGo" until the server answers or if it cannot be reached). */
+/** The editable app name ("Tellus" until the server answers or if it cannot be reached). */
 export function useAppName(): string {
   const [name, setName] = useState(current);
   useEffect(() => {

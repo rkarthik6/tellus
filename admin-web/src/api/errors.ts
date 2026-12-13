@@ -13,6 +13,6 @@ export const isUnauthenticated = (e: unknown) => e instanceof ApiError && e.stat
 
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message;
-  if (e instanceof TypeError) return 'Cannot reach the pitchGo server. Check your connection and try again.';
+  if (e instanceof TypeError) return 'Cannot reach the Tellus server. Check your connection and try again.';
   return 'Something went wrong. Try again.';
 }

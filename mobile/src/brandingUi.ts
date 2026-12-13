@@ -1,5 +1,5 @@
 // App name shown in the app (0048). Admins change it on the admin web settings screen (ADM-109).
-export const DEFAULT_APP_NAME = 'pitchGo';
+export const DEFAULT_APP_NAME = 'Tellus';
 
 /** The server's app name if it is usable, otherwise the default. */
 export function cleanAppName(value: unknown): string {

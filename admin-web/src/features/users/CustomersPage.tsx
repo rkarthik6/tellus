@@ -36,7 +36,7 @@ export function CustomersPage() {
       <PageHeader
         title="Customers"
         screenId="ADM-013"
-        description="Everyone with a pitchGo customer account. Email and phone are partly hidden in this list. Opening a customer shows them in full and is recorded in the audit log."
+        description="Everyone with a Tellus customer account. Email and phone are partly hidden in this list. Opening a customer shows them in full and is recorded in the audit log."
       />
       <Card>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ p: 2 }}>

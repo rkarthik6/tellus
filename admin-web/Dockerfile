@@ -1,6 +1,6 @@
-# pitchGo Admin Web: static build served by Nginx.
-# Build:  docker build -t pitchgo-admin-web --build-arg VITE_API_BASE_URL=https://api.example.in .
-# Run:    docker run --rm -p 127.0.0.1:8080:8080 -e API_ORIGIN=https://api.example.in pitchgo-admin-web
+# Tellus Admin Web: static build served by Nginx.
+# Build:  docker build -t tellus-admin-web --build-arg VITE_API_BASE_URL=https://api.example.in .
+# Run:    docker run --rm -p 127.0.0.1:8080:8080 -e API_ORIGIN=https://api.example.in tellus-admin-web
 #
 # VITE_API_MODE defaults to "live". Pass --build-arg VITE_API_MODE=mock only for a
 # local demo image; never ship a mock image to a shared environment.

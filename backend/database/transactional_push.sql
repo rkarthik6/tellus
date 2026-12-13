@@ -19,13 +19,13 @@ CREATE TABLE communication.push_event_claims (
 );
 ALTER TABLE communication.push_event_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE communication.push_event_claims FORCE ROW LEVEL SECURITY;
-CREATE POLICY push_owner_claim ON communication.push_event_claims TO pitchgo_push_owner USING (true) WITH CHECK (true);
-GRANT SELECT, INSERT ON communication.push_event_claims TO pitchgo_push_owner;
-GRANT SELECT ON reservation.quotes, reservation.holds TO pitchgo_push_owner;
-CREATE POLICY push_owner_read ON reservation.quotes FOR SELECT TO pitchgo_push_owner USING (true);
-CREATE POLICY push_owner_read ON reservation.holds FOR SELECT TO pitchgo_push_owner USING (true);
-GRANT EXECUTE ON FUNCTION reservation.tx_actor() TO pitchgo_push_owner;
-GRANT UPDATE(title, body, read_at, category, data) ON communication.notifications TO pitchgo_push_owner;
+CREATE POLICY push_owner_claim ON communication.push_event_claims TO tellus_push_owner USING (true) WITH CHECK (true);
+GRANT SELECT, INSERT ON communication.push_event_claims TO tellus_push_owner;
+GRANT SELECT ON reservation.quotes, reservation.holds TO tellus_push_owner;
+CREATE POLICY push_owner_read ON reservation.quotes FOR SELECT TO tellus_push_owner USING (true);
+CREATE POLICY push_owner_read ON reservation.holds FOR SELECT TO tellus_push_owner USING (true);
+GRANT EXECUTE ON FUNCTION reservation.tx_actor() TO tellus_push_owner;
+GRANT UPDATE(title, body, read_at, category, data) ON communication.notifications TO tellus_push_owner;
 
 -- Suppress historical outbox events when first rolling out the worker.
 INSERT INTO communication.push_event_claims(event_id)
@@ -38,7 +38,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$ BEGIN RETURN;
 
 REVOKE EXECUTE ON FUNCTION communication.tx_push_result(uuid,text,text,text,uuid[],integer,interval),
  communication.tx_push_register(bytea,text,text), communication.tx_push_preferences(),
- communication.tx_push_set_preferences(jsonb,boolean,time,time) FROM pitchgo_app;
+ communication.tx_push_set_preferences(jsonb,boolean,time,time) FROM tellus_app;
 UPDATE communication.deliveries SET status='SKIPPED', error_code='SUPERSEDED'
  WHERE channel='PUSH' AND status IN ('PENDING','SENDING');
 
@@ -51,7 +51,7 @@ CREATE FUNCTION communication.tx_push_register(p_installation uuid, p_platform t
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE actor uuid; c record;
 BEGIN
- PERFORM pg_advisory_xact_lock(hashtextextended('pitchgo:push-registration',0));
+ PERFORM pg_advisory_xact_lock(hashtextextended('tellus:push-registration',0));
  actor := reservation.tx_actor();
  SELECT * INTO c FROM communication.push_caller();
  IF p_installation IS DISTINCT FROM c.o_installation OR p_platform IS DISTINCT FROM 'ANDROID'
@@ -75,7 +75,7 @@ CREATE OR REPLACE FUNCTION communication.tx_push_unregister() RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE actor uuid; c record;
 BEGIN
- PERFORM pg_advisory_xact_lock(hashtextextended('pitchgo:push-registration',0));
+ PERFORM pg_advisory_xact_lock(hashtextextended('tellus:push-registration',0));
  actor := reservation.tx_actor();
  SELECT * INTO c FROM communication.push_caller();
  UPDATE communication.push_tokens SET active=false, disabled_at=clock_timestamp(), disabled_reason='LOGOUT'
@@ -86,7 +86,7 @@ END $$;
 CREATE OR REPLACE FUNCTION communication.push_forget_installation() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
- PERFORM pg_advisory_xact_lock(hashtextextended('pitchgo:push-registration',0));
+ PERFORM pg_advisory_xact_lock(hashtextextended('tellus:push-registration',0));
  IF NOT EXISTS (SELECT 1 FROM iam.sessions s WHERE s.user_id=NEW.user_id AND s.installation_id=NEW.installation_id
        AND s.kind='MOBILE' AND s.revoked_at IS NULL AND s.expires_at > clock_timestamp()) THEN
    UPDATE communication.push_tokens SET active=false, disabled_at=clock_timestamp(), disabled_reason='LOGOUT'
@@ -308,11 +308,11 @@ DECLARE f text;
    'tx_my_notifications(timestamptz,uuid,integer)','tx_unread_count()','tx_mark_read(uuid)','tx_mark_all_read()'];
 BEGIN
  FOREACH f IN ARRAY internal || gateways LOOP
-   EXECUTE format('ALTER FUNCTION communication.%s OWNER TO pitchgo_push_owner',f);
+   EXECUTE format('ALTER FUNCTION communication.%s OWNER TO tellus_push_owner',f);
    EXECUTE format('REVOKE ALL ON FUNCTION communication.%s FROM PUBLIC',f);
  END LOOP;
  FOREACH f IN ARRAY gateways LOOP
-   EXECUTE format('GRANT EXECUTE ON FUNCTION communication.%s TO pitchgo_app',f);
+   EXECUTE format('GRANT EXECUTE ON FUNCTION communication.%s TO tellus_app',f);
  END LOOP;
 END $$;
 

@@ -31,7 +31,7 @@ export default function Home({api, userId, onGrounds, onGround, onPartner, onNot
     try {
       const settings = await api<Cities>('/cities');
       const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, userId);
-      const cached = await SecureStore.getItemAsync('pitchgo.city.' + digest).catch(() => null);
+      const cached = await SecureStore.getItemAsync('tellus.city.' + digest).catch(() => null);
       const city = cached && settings.cities.includes(cached) ? cached : settings.selected_city;
       if (!isCurrent()) return;
       if (city !== settings.selected_city) {
@@ -62,7 +62,7 @@ export default function Home({api, userId, onGrounds, onGround, onPartner, onNot
     try {
       await api('/users/me/selected-city', 'PATCH', {city});
       const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, userId);
-      await SecureStore.setItemAsync('pitchgo.city.' + digest, city).catch(() => {
+      await SecureStore.setItemAsync('tellus.city.' + digest, city).catch(() => {
         setError('City updated. This device could not save the preference.');
       });
       setData(await api<Dashboard>('/home'));

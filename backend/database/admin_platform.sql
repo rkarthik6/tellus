@@ -1,6 +1,6 @@
 -- Migration 0030: admin web, master data (ADM-066–074) and system settings (ADM-109–116).
 --
--- Gateways operations.platform_* are SECURITY DEFINER, owned by the new NOLOGIN role pitchgo_platform_owner.
+-- Gateways operations.platform_* are SECURITY DEFINER, owned by the new NOLOGIN role tellus_platform_owner.
 -- Each starts with iam.admin_require(permission) (0024) and audits writes through operations.admin_audit.
 --
 -- Master data: create and rename only. Codes are immutable because the booking engine and the app match
@@ -15,14 +15,14 @@
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_platform_owner') THEN
-   CREATE ROLE pitchgo_platform_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_platform_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_platform_owner') THEN
+   CREATE ROLE tellus_platform_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_platform_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_platform_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_platform_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_platform_owner') THEN
-   RAISE EXCEPTION 'pitchgo_platform_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_platform_owner') THEN
+   RAISE EXCEPTION 'tellus_platform_owner must have no members';
  END IF;
 END $$;
 
@@ -46,18 +46,18 @@ ALTER TABLE operations.system_settings
   ADD COLUMN updated_by uuid REFERENCES iam.users(id);
 
 -- 2. Privileges of the gateway owner -------------------------------------------------------
-GRANT USAGE ON SCHEMA master, operations, communication, finance, venue, iam, public TO pitchgo_platform_owner;
+GRANT USAGE ON SCHEMA master, operations, communication, finance, venue, iam, public TO tellus_platform_owner;
 GRANT SELECT, INSERT, UPDATE(name) ON master.countries, master.states, master.cities, master.localities,
-  master.ball_types, master.facility_types TO pitchgo_platform_owner;
-GRANT SELECT, INSERT, UPDATE(name, overs) ON master.match_formats TO pitchgo_platform_owner;
-GRANT SELECT, INSERT, UPDATE(name, rate_bps) ON master.tax_categories TO pitchgo_platform_owner;
-GRANT SELECT ON venue.booking_policies, venue.cancellation_rules, venue.grounds TO pitchgo_platform_owner;
-GRANT SELECT ON iam.users TO pitchgo_platform_owner;  -- display names of whoever changed a setting
-GRANT SELECT, INSERT, UPDATE(value, version, updated_at, updated_by) ON operations.system_settings TO pitchgo_platform_owner;
-GRANT SELECT, INSERT, UPDATE(enabled, description, updated_at, updated_by) ON operations.feature_flags TO pitchgo_platform_owner;
-GRANT SELECT, INSERT ON communication.templates, communication.template_versions TO pitchgo_platform_owner;
+  master.ball_types, master.facility_types TO tellus_platform_owner;
+GRANT SELECT, INSERT, UPDATE(name, overs) ON master.match_formats TO tellus_platform_owner;
+GRANT SELECT, INSERT, UPDATE(name, rate_bps) ON master.tax_categories TO tellus_platform_owner;
+GRANT SELECT ON venue.booking_policies, venue.cancellation_rules, venue.grounds TO tellus_platform_owner;
+GRANT SELECT ON iam.users TO tellus_platform_owner;  -- display names of whoever changed a setting
+GRANT SELECT, INSERT, UPDATE(value, version, updated_at, updated_by) ON operations.system_settings TO tellus_platform_owner;
+GRANT SELECT, INSERT, UPDATE(enabled, description, updated_at, updated_by) ON operations.feature_flags TO tellus_platform_owner;
+GRANT SELECT, INSERT ON communication.templates, communication.template_versions TO tellus_platform_owner;
 GRANT SELECT ON operations.jobs, operations.job_attempts, operations.outbox_events, finance.provider_webhook_inbox,
-  public.alembic_version TO pitchgo_platform_owner;
+  public.alembic_version TO tellus_platform_owner;
 
 DO $$
 DECLARE t text;
@@ -68,13 +68,13 @@ BEGIN
    'communication.template_versions','operations.jobs','operations.job_attempts','operations.outbox_events',
    'finance.provider_webhook_inbox'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY platform_owner_all ON %s FOR ALL TO pitchgo_platform_owner USING (true) WITH CHECK (true)', t);
+     EXECUTE format('CREATE POLICY platform_owner_all ON %s FOR ALL TO tellus_platform_owner USING (true) WITH CHECK (true)', t);
    END IF;
  END LOOP;
 END $$;
 
 GRANT EXECUTE ON FUNCTION iam.admin_require(text), iam.admin_can(uuid,text), operations.admin_audit(uuid,text,text,uuid,jsonb),
-  operations.admin_ts(timestamptz) TO pitchgo_platform_owner;
+  operations.admin_ts(timestamptz) TO tellus_platform_owner;
 
 -- 3. Helpers --------------------------------------------------------------------------------
 CREATE FUNCTION operations.platform_text(v text, lo int, hi int, what text) RETURNS text
@@ -419,12 +419,12 @@ DECLARE f text;
    'operations.platform_maintenance_state()','operations.platform_maintenance()','operations.platform_maintenance_set(boolean,text)'];
 BEGIN
  FOREACH f IN ARRAY helpers || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_platform_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_platform_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    FOREACH f IN ARRAY gateways LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;

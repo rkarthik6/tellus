@@ -27,7 +27,7 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-log = logging.getLogger('pitchgo.whatsapp')
+log = logging.getLogger('tellus.whatsapp')
 router = APIRouter(prefix='/api/v1/webhooks')
 MAX_BYTES = 512 * 1024
 STATUSES = {'sent', 'delivered', 'read', 'failed'}
@@ -37,7 +37,7 @@ WAMID = re.compile(r'[A-Za-z0-9._=+/:-]{1,200}')
 def _settings() -> tuple[str, str, str]:
     secret = (os.getenv('META_APP_SECRET') or '').strip()
     verify = (os.getenv('META_WEBHOOK_VERIFY_TOKEN') or '').strip()
-    if not secret or not verify or os.getenv('PITCHGO_BOOKING_STORE') != 'postgres':
+    if not secret or not verify or os.getenv('TELLUS_BOOKING_STORE') != 'postgres':
         raise HTTPException(503, 'WhatsApp webhook is not configured')
     return secret, verify, (os.getenv('META_WHATSAPP_PHONE_NUMBER_ID') or '').strip()
 

@@ -528,7 +528,7 @@ export function SettlementsPage() {
   const list = useAdminQuery(['settlements', { status, limit, page }], (t) => adminData.settlements(t, { status, limit, offset }), { keepPrevious: true });
   return (
     <>
-      <PageHeader title="Owner settlements" screenId="ADM-060" description="What pitchGo owes each ground owner for a period. Payouts to owners are disabled, so no settlement is paid out." />
+      <PageHeader title="Owner settlements" screenId="ADM-060" description="What Tellus owes each ground owner for a period. Payouts to owners are disabled, so no settlement is paid out." />
       <Alert severity="info" sx={{ mb: 2 }}>{READ_ONLY}</Alert>
       <DataTable label="Owner settlements" query={list} columns={settlementColumns} rowKey={(s) => s.id} empty="No settlements have been prepared yet." pagination={{ page, limit, update }} />
     </>
@@ -575,7 +575,7 @@ export function ReconciliationPage() {
   const items = useAdminQuery(['reconciliation-items', run], (t) => adminData.reconciliationItems(t, run!, { limit: 100 }), { enabled: !!run });
   return (
     <>
-      <PageHeader title="Payment reconciliation" screenId="ADM-063" description="Each run compares what the payment provider reports with what pitchGo recorded. Mismatches are listed first." />
+      <PageHeader title="Payment reconciliation" screenId="ADM-063" description="Each run compares what the payment provider reports with what Tellus recorded. Mismatches are listed first." />
       <DataTable
         label="Reconciliation runs"
         query={runs}

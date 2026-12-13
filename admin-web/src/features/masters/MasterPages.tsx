@@ -22,7 +22,7 @@ interface KindConfig {
 }
 
 const KINDS: Record<MasterKind, KindConfig> = {
-  countries: { id: 'ADM-066', title: 'Countries', singular: 'country', coded: true, childLabel: 'States', description: 'Countries pitchGo operates in. Codes follow ISO 3166 (IN for India).' },
+  countries: { id: 'ADM-066', title: 'Countries', singular: 'country', coded: true, childLabel: 'States', description: 'Countries Tellus operates in. Codes follow ISO 3166 (IN for India).' },
   states: { id: 'ADM-067', title: 'States', singular: 'state', coded: true, parent: { kind: 'countries', label: 'Country' }, childLabel: 'Cities', description: 'States and union territories, under their country.' },
   cities: { id: 'ADM-068', title: 'Cities', singular: 'city', parent: { kind: 'states', label: 'State' }, childLabel: 'Localities', description: 'Cities customers can search in. A ground address points at one of these.' },
   localities: { id: 'ADM-069', title: 'Areas and localities', singular: 'locality', parent: { kind: 'cities', label: 'City' }, description: 'Neighbourhoods within a city, used to group grounds.' },

@@ -3,7 +3,7 @@
 Runs with the administrative database URL (MIGRATION_DATABASE_URL) because the runtime
 role cannot assign roles or enrol MFA factors.
 
-  python -m app.admin_cli create-admin --email a@pitchgo.in --name "Asha" --firebase-uid <uid> --role SUPER_ADMIN
+  python -m app.admin_cli create-admin --email a@tellus.in --name "Asha" --firebase-uid <uid> --role SUPER_ADMIN
 
 Prints the TOTP enrolment URI once. Scan it into an authenticator app; it is not shown again.
 """

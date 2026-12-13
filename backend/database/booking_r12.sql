@@ -9,14 +9,14 @@
 --    PENDING -> PROCESSED | FAILED      (PROCESSED is final; FAILED is final)
 --
 -- A FAILED refund also gets a REFUND_MANUAL_REVIEW outbox event: the customer was not paid.
--- Unknown refund ids (refunds pitchGo did not send through the worker) are ignored.
+-- Unknown refund ids (refunds Tellus did not send through the worker) are ignored.
 -- The inbox row is marked PROCESSED or IGNORED in the same transaction.
 --
 -- Owner privileges are narrow: UPDATE(status) on refund_events, allowed only from PENDING and
 -- only to PROCESSED or FAILED.
 
-GRANT UPDATE(status) ON finance.refund_events TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_status ON finance.refund_events FOR UPDATE TO pitchgo_booking_owner
+GRANT UPDATE(status) ON finance.refund_events TO tellus_booking_owner;
+CREATE POLICY booking_owner_status ON finance.refund_events FOR UPDATE TO tellus_booking_owner
   USING (status='PENDING') WITH CHECK (status IN ('PROCESSED','FAILED'));
 
 CREATE FUNCTION finance.tx_refund_status(p_event_id text,p_provider_refund_id text,p_status text,p_amount_minor bigint) RETURNS text
@@ -72,7 +72,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
   WHERE provider=p_provider AND provider_event_id=p_event_id AND status='RECEIVED';
 $$;
 
-ALTER FUNCTION finance.tx_refund_status(text,text,text,bigint) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_inbox_ignore(text,text) OWNER TO pitchgo_booking_owner;
+ALTER FUNCTION finance.tx_refund_status(text,text,text,bigint) OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_inbox_ignore(text,text) OWNER TO tellus_booking_owner;
 REVOKE ALL ON FUNCTION finance.tx_refund_status(text,text,text,bigint),finance.tx_inbox_ignore(text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION finance.tx_refund_status(text,text,text,bigint),finance.tx_inbox_ignore(text,text) TO pitchgo_app;
+GRANT EXECUTE ON FUNCTION finance.tx_refund_status(text,text,text,bigint),finance.tx_inbox_ignore(text,text) TO tellus_app;

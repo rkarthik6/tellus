@@ -15,7 +15,7 @@ from app.admin_partner_api import Limit, Offset, Search, call
 from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1/admin/finance', tags=['admin finance'],
-                   dependencies=[Depends(limit('admin_data', 'PITCHGO_RATE_ADMIN_DATA', '300/60'))])
+                   dependencies=[Depends(limit('admin_data', 'TELLUS_RATE_ADMIN_DATA', '300/60'))])
 
 View = Depends(require('finance:view'))
 StatusCode = Query(default=None, pattern=r'^[A-Z_]{2,30}$')

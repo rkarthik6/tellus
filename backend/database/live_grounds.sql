@@ -2,31 +2,31 @@
 --   * customers see owner-approved grounds instead of the generated demo list (the demo list stays for local tests);
 --   * a ground is live when its owner is APPROVED (ADM-024), an admin has verified the ground (APPROVED), the owner
 --     has it switched on, and it has a live playing area with a price;
---   * an organisation can be marked PitchGo-owned when its application is approved: PitchGo's own grounds need no
+--   * an organisation can be marked Tellus-owned when its application is approved: Tellus's own grounds need no
 --     commission agreement, GST registration or payout account.
 -- Owner grounds also gain what the booking engine needs before it can quote them: accepted ball types and a booking
 -- (cancellation) policy. No finance table is read or written here.
 
--- 1. PitchGo-owned organisations ------------------------------------------------------------
+-- 1. Tellus-owned organisations ------------------------------------------------------------
 ALTER TABLE organization.organizations ADD COLUMN platform_owned boolean NOT NULL DEFAULT false;
 COMMENT ON COLUMN organization.organizations.platform_owned IS
-  'PitchGo''s own grounds: no commission agreement, GST registration or payout account is needed (CR-024).';
+  'Tellus''s own grounds: no commission agreement, GST registration or payout account is needed (CR-024).';
 
 -- 2. Booking prerequisites for owner grounds --------------------------------------------------
-GRANT SELECT ON master.ball_types TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, DELETE ON venue.area_ball_types TO pitchgo_partner_owner;
-GRANT SELECT, INSERT ON venue.booking_policies, venue.cancellation_rules TO pitchgo_partner_owner;
+GRANT SELECT ON master.ball_types TO tellus_partner_owner;
+GRANT SELECT, INSERT, DELETE ON venue.area_ball_types TO tellus_partner_owner;
+GRANT SELECT, INSERT ON venue.booking_policies, venue.cancellation_rules TO tellus_partner_owner;
 DO $$
 DECLARE t text;
 BEGIN
  FOREACH t IN ARRAY ARRAY['venue.area_ball_types','venue.booking_policies','venue.cancellation_rules'] LOOP
    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname||'.'||tablename=t AND policyname='partner_owner_all') THEN
-     EXECUTE format('CREATE POLICY partner_owner_all ON %s FOR ALL TO pitchgo_partner_owner USING (true) WITH CHECK (true)', t);
+     EXECUTE format('CREATE POLICY partner_owner_all ON %s FOR ALL TO tellus_partner_owner USING (true) WITH CHECK (true)', t);
    END IF;
  END LOOP;
  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='master' AND tablename='ball_types'
-                AND 'pitchgo_partner_owner'=ANY(roles)) THEN
-   CREATE POLICY partner_owner_read ON master.ball_types FOR SELECT TO pitchgo_partner_owner USING (true);
+                AND 'tellus_partner_owner'=ANY(roles)) THEN
+   CREATE POLICY partner_owner_read ON master.ball_types FOR SELECT TO tellus_partner_owner USING (true);
  END IF;
 END $$;
 
@@ -243,7 +243,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  WHERE pa.id=ANY(p_areas) AND gr.created_by IS NOT NULL
 $$;
 
--- 4. Admin: PitchGo-owned flag ------------------------------------------------------------------
+-- 4. Admin: Tellus-owned flag ------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION organization.adm_owner_json(o uuid) RETURNS jsonb
 LANGUAGE sql STABLE SET search_path=pg_catalog AS $$
  SELECT jsonb_build_object(
@@ -279,7 +279,7 @@ LANGUAGE sql STABLE SET search_path=pg_catalog AS $$
  WHERE v.id=r
 $$;
 
--- Mark or unmark an organisation as PitchGo-owned. Same permission as approving owners; audited.
+-- Mark or unmark an organisation as Tellus-owned. Same permission as approving owners; audited.
 CREATE FUNCTION organization.admin_owner_platform(p_owner uuid, p_platform boolean, p_reason text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE a uuid := iam.admin_require('owners:verify'); cur boolean; reason text;
@@ -307,12 +307,12 @@ DECLARE f text;
    'organization.admin_owner_platform(uuid,boolean,text)'];
 BEGIN
  FOREACH f IN ARRAY internal || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_partner_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_partner_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    FOREACH f IN ARRAY gateways LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;

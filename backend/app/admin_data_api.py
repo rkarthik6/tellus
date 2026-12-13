@@ -12,7 +12,7 @@ from app.admin_access import AdminScope, call_json, require
 from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1/admin', tags=['admin data'],
-                   dependencies=[Depends(limit('admin_data', 'PITCHGO_RATE_ADMIN_DATA', '300/60'))])
+                   dependencies=[Depends(limit('admin_data', 'TELLUS_RATE_ADMIN_DATA', '300/60'))])
 
 CustomerStatus = Literal['ACTIVE', 'INACTIVE', 'SUSPENDED', 'DELETED']
 

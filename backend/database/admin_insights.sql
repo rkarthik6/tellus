@@ -11,17 +11,17 @@
 --    sign-in event.
 
 -- 1. More read access for the gateway owner.
-GRANT USAGE ON SCHEMA compliance TO pitchgo_admin_owner;
+GRANT USAGE ON SCHEMA compliance TO tellus_admin_owner;
 GRANT SELECT ON compliance.privacy_requests, compliance.deletion_requests, compliance.deletion_actions,
   operations.security_events, operations.audit_logs, iam.login_events, organization.verification_requests
-  TO pitchgo_admin_owner;
-CREATE POLICY admin_access_read ON compliance.privacy_requests FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON compliance.deletion_requests FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON compliance.deletion_actions FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON operations.security_events FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON operations.audit_logs FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON iam.login_events FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON organization.verification_requests FOR SELECT TO pitchgo_admin_owner USING (true);
+  TO tellus_admin_owner;
+CREATE POLICY admin_access_read ON compliance.privacy_requests FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON compliance.deletion_requests FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON compliance.deletion_actions FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON operations.security_events FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON operations.audit_logs FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON iam.login_events FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON organization.verification_requests FOR SELECT TO tellus_admin_owner USING (true);
 
 -- 2. Helpers (owner only).
 -- Validates a date range and fills defaults: the last p_default days, at most p_max days long.
@@ -41,7 +41,7 @@ CREATE FUNCTION operations.ist_date(t timestamptz) RETURNS date LANGUAGE sql IMM
  SELECT (t AT TIME ZONE 'Asia/Kolkata')::date
 $$;
 
--- 3. Gateways callable by pitchgo_app.
+-- 3. Gateways callable by tellus_app.
 
 -- ADM-010. Bookings created in the range (India dates), at most 366 days.
 CREATE FUNCTION operations.admin_booking_analytics(p_from date, p_to date) RETURNS jsonb
@@ -341,15 +341,15 @@ BEGIN
 END $$;
 
 -- 4. Ownership and execute rights.
-ALTER FUNCTION operations.admin_range(date,date,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.ist_date(timestamptz) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_booking_analytics(date,date) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_revenue_analytics(date,date) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_pending_actions() OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_customer_bookings(uuid,text,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_customer_transactions(uuid,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_deletion_requests(text,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_customer_activity(uuid,text,date,date,int,int) OWNER TO pitchgo_admin_owner;
+ALTER FUNCTION operations.admin_range(date,date,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.ist_date(timestamptz) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_booking_analytics(date,date) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_revenue_analytics(date,date) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_pending_actions() OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_customer_bookings(uuid,text,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_customer_transactions(uuid,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_deletion_requests(text,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_customer_activity(uuid,text,date,date,int,int) OWNER TO tellus_admin_owner;
 
 REVOKE ALL ON FUNCTION operations.admin_range(date,date,int,int), operations.ist_date(timestamptz),
   operations.admin_booking_analytics(date,date), operations.admin_revenue_analytics(date,date), operations.admin_pending_actions(),
@@ -358,10 +358,10 @@ REVOKE ALL ON FUNCTION operations.admin_range(date,date,int,int), operations.ist
 FROM PUBLIC;
 
 DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
   GRANT EXECUTE ON FUNCTION operations.admin_booking_analytics(date,date), operations.admin_revenue_analytics(date,date),
     operations.admin_pending_actions(), operations.admin_customer_bookings(uuid,text,int,int),
     operations.admin_customer_transactions(uuid,int,int), operations.admin_deletion_requests(text,int,int),
-    operations.admin_customer_activity(uuid,text,date,date,int,int) TO pitchgo_app;
+    operations.admin_customer_activity(uuid,text,date,date,int,int) TO tellus_app;
  END IF;
 END $$;

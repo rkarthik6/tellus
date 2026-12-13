@@ -50,7 +50,7 @@ function ReportPage({ kind, id, title, description }: { kind: ReportKind; id: st
   const exporter = useAdminAction(
     (t, _: null) => adminData.exportReport(t, kind, { from, to }),
     (r) => {
-      download(`pitchgo-${kind.toLowerCase()}-${r.from}-to-${r.to}.csv`, reportCsv(r));
+      download(`tellus-${kind.toLowerCase()}-${r.from}-to-${r.to}.csv`, reportCsv(r));
       setExported(`Exported ${formatCount(r.rows.length)} rows. Recorded in the export history.`);
     },
   );

@@ -19,11 +19,11 @@ BEGIN
  WHERE x.organization_id=ANY(p_orgs) AND x.area_id=ANY(p_areas) AND m.released_at IS NULL AND m.period && p_window;
 END $$;
 
-ALTER FUNCTION reservation.tx_blocked(uuid[],uuid[],tstzrange) OWNER TO pitchgo_booking_owner;
+ALTER FUNCTION reservation.tx_blocked(uuid[],uuid[],tstzrange) OWNER TO tellus_booking_owner;
 REVOKE ALL ON FUNCTION reservation.tx_blocked(uuid[],uuid[],tstzrange) FROM PUBLIC;
 DO $$
 BEGIN
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
-   GRANT EXECUTE ON FUNCTION reservation.tx_blocked(uuid[],uuid[],tstzrange) TO pitchgo_app;
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
+   GRANT EXECUTE ON FUNCTION reservation.tx_blocked(uuid[],uuid[],tstzrange) TO tellus_app;
  END IF;
 END $$;

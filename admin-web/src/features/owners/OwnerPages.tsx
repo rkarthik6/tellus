@@ -31,7 +31,7 @@ const ownerColumns: Column<OwnerSummary>[] = [
         <Link component={RouterLink} to={`/owners/${o.id}`} underline="hover">
           {o.name}
         </Link>
-        {o.platformOwned && <Chip size="small" color="primary" variant="outlined" label="PitchGo-owned" />}
+        {o.platformOwned && <Chip size="small" color="primary" variant="outlined" label="Tellus-owned" />}
       </Stack>
     ),
   },
@@ -84,7 +84,7 @@ export function OwnersPage() {
     <OwnerList
       id="ADM-020"
       title="Ground owners"
-      description="Organizations that own grounds on pitchGo. Approved and suspended owners applied through the app. Catalogue organizations were seeded with the demo grounds and have no application. Phone numbers are partly hidden here."
+      description="Organizations that own grounds on Tellus. Approved and suspended owners applied through the app. Catalogue organizations were seeded with the demo grounds and have no application. Phone numbers are partly hidden here."
     />
   );
 }
@@ -300,7 +300,7 @@ export function DecisionPage() {
       adminData.decideApplication(t, applicationId, args.decision, args.reason, args.platform),
     (r) => {
       setChoice(null);
-      setDone(`Application is now ${humanize(r.status).toLowerCase()}${r.platformOwned ? ' (PitchGo-owned)' : ''}.`);
+      setDone(`Application is now ${humanize(r.status).toLowerCase()}${r.platformOwned ? ' (Tellus-owned)' : ''}.`);
     },
   );
   return (
@@ -327,7 +327,7 @@ export function DecisionPage() {
                     {a.status === 'PENDING' && (
                       <FormControlLabel
                         control={<Checkbox checked={platform} onChange={(e) => setPlatform(e.target.checked)} />}
-                        label="PitchGo-owned: this is PitchGo's own ground, so no commission, GST registration or payout account is needed. Applies when you approve."
+                        label="Tellus-owned: this is Tellus's own ground, so no commission, GST registration or payout account is needed. Applies when you approve."
                       />
                     )}
                     {options.map((o) => (
@@ -346,7 +346,7 @@ export function DecisionPage() {
               <ConfirmDialog
                 open={!!choice}
                 title={`${choice?.label ?? ''}: ${a.businessName}`}
-                text={choice?.decision === 'APPROVED' && platform && a.status === 'PENDING' ? `${choice.help} It will be marked PitchGo-owned.` : choice?.help}
+                text={choice?.decision === 'APPROVED' && platform && a.status === 'PENDING' ? `${choice.help} It will be marked Tellus-owned.` : choice?.help}
                 confirmLabel={choice?.label ?? ''}
                 color={choice?.color}
                 reason={choice && choice.decision !== 'APPROVED' ? 'required' : 'optional'}
@@ -421,25 +421,25 @@ export function OwnerProfilePage() {
                 </KeyValue>
                 <KeyValue label="Ownership">
                   {o.platformOwned
-                    ? 'PitchGo-owned: no commission, GST registration or payout account needed'
+                    ? 'Tellus-owned: no commission, GST registration or payout account needed'
                     : 'Partner owner: commission and GST rules apply'}
                 </KeyValue>
               </Box>
               {can('owners:verify') && o.applicationId && (
                 <Button size="small" variant="outlined" sx={{ mt: 2 }} onClick={() => setConfirm(!o.platformOwned)}>
-                  {o.platformOwned ? 'Mark as partner owner' : 'Mark as PitchGo-owned'}
+                  {o.platformOwned ? 'Mark as partner owner' : 'Mark as Tellus-owned'}
                 </Button>
               )}
             </Section>
             <ConfirmDialog
               open={confirm !== null}
-              title={confirm ? `Mark ${o.name} as PitchGo-owned` : `Mark ${o.name} as a partner owner`}
+              title={confirm ? `Mark ${o.name} as Tellus-owned` : `Mark ${o.name} as a partner owner`}
               text={
                 confirm
-                  ? "Use this only for PitchGo's own grounds. No commission, GST registration or payout account will be asked for."
+                  ? "Use this only for Tellus's own grounds. No commission, GST registration or payout account will be asked for."
                   : 'Commission and GST rules will apply to this owner again.'
               }
-              confirmLabel={confirm ? 'Mark PitchGo-owned' : 'Mark partner owner'}
+              confirmLabel={confirm ? 'Mark Tellus-owned' : 'Mark partner owner'}
               reason="optional"
               pending={flag.isPending}
               error={flag.error}

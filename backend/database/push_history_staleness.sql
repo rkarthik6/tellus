@@ -67,9 +67,9 @@ BEGIN
  RETURN count_prepared;
 END $$;
 
-ALTER FUNCTION communication.tx_push_prepare(integer,boolean) OWNER TO pitchgo_push_owner;
+ALTER FUNCTION communication.tx_push_prepare(integer,boolean) OWNER TO tellus_push_owner;
 REVOKE ALL ON FUNCTION communication.tx_push_prepare(integer,boolean) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION communication.tx_push_prepare(integer,boolean) TO pitchgo_app;
+GRANT EXECUTE ON FUNCTION communication.tx_push_prepare(integer,boolean) TO tellus_app;
 
 -- Same as 0045, plus the staleness rule. CREATE OR REPLACE keeps the owner and grants.
 CREATE OR REPLACE FUNCTION communication.tx_push_claim(p_stuck_after interval DEFAULT interval '10 minutes') RETURNS jsonb

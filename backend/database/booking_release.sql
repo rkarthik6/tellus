@@ -80,8 +80,8 @@ BEGIN
  SELECT total_minor,expires_at INTO STRICT o_total,o_expires FROM reservation.quotes WHERE organization_id=o AND id=o_quote;
 END $$;
 
-ALTER FUNCTION reservation.tx_quote(uuid,uuid,tstzrange,text,text,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_release_hold(uuid) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION reservation.tx_my_bookings(uuid) OWNER TO pitchgo_booking_owner;
+ALTER FUNCTION reservation.tx_quote(uuid,uuid,tstzrange,text,text,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_release_hold(uuid) OWNER TO tellus_booking_owner;
+ALTER FUNCTION reservation.tx_my_bookings(uuid) OWNER TO tellus_booking_owner;
 REVOKE ALL ON FUNCTION reservation.tx_release_hold(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION reservation.tx_release_hold(uuid) TO pitchgo_app;
+GRANT EXECUTE ON FUNCTION reservation.tx_release_hold(uuid) TO tellus_app;

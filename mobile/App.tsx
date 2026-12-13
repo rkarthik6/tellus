@@ -22,8 +22,8 @@ import * as SecureStore from 'expo-secure-store';
 import {ActivityIndicator, Alert, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View} from 'react-native';
 
 const base = apiBase;
-const installationKey = 'pitchgo.installation';
-const themeKey = 'pitchgo.theme.v2'; // v2: default changed to Light Forest
+const installationKey = 'tellus.installation';
+const themeKey = 'tellus.theme.v2'; // v2: default changed to Light Forest
 let installationPromise: Promise<string> | undefined;
 
 function getInstallationId() {

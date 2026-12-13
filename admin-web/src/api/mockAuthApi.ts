@@ -11,18 +11,18 @@ import { permissionsForRoles } from '../permissions/roles';
 import type { AdminAuthApi, AdminProfile, AdminSession, AdminSessionGrant, MfaChallenge } from '../types/auth';
 import { ApiError } from './errors';
 
-export const MOCK_PASSWORD = 'Pitchgo@Dev2026';
+export const MOCK_PASSWORD = 'Tellus@Dev2026';
 export const MOCK_MFA_CODE = '123456';
 
 export const MOCK_ACCOUNTS: { email: string; name: string; roles: AdminRole[] }[] = [
-  { email: 'super.admin@pitchgo.test', name: 'Asha Super', roles: ['SUPER_ADMIN'] },
-  { email: 'ops.admin@pitchgo.test', name: 'Ravi Operations', roles: ['OPERATIONS_ADMIN'] },
-  { email: 'verify.admin@pitchgo.test', name: 'Meena Verification', roles: ['VERIFICATION_ADMIN'] },
-  { email: 'finance.admin@pitchgo.test', name: 'Arjun Finance', roles: ['FINANCE_ADMIN'] },
-  { email: 'support.admin@pitchgo.test', name: 'Divya Support', roles: ['SUPPORT_ADMIN'] },
-  { email: 'marketing.admin@pitchgo.test', name: 'Kiran Marketing', roles: ['MARKETING_ADMIN'] },
-  { email: 'security.admin@pitchgo.test', name: 'Vikram Security', roles: ['SECURITY_ADMIN'] },
-  { email: 'auditor@pitchgo.test', name: 'Lakshmi Auditor', roles: ['AUDITOR'] },
+  { email: 'super.admin@tellus.test', name: 'Asha Super', roles: ['SUPER_ADMIN'] },
+  { email: 'ops.admin@tellus.test', name: 'Ravi Operations', roles: ['OPERATIONS_ADMIN'] },
+  { email: 'verify.admin@tellus.test', name: 'Meena Verification', roles: ['VERIFICATION_ADMIN'] },
+  { email: 'finance.admin@tellus.test', name: 'Arjun Finance', roles: ['FINANCE_ADMIN'] },
+  { email: 'support.admin@tellus.test', name: 'Divya Support', roles: ['SUPPORT_ADMIN'] },
+  { email: 'marketing.admin@tellus.test', name: 'Kiran Marketing', roles: ['MARKETING_ADMIN'] },
+  { email: 'security.admin@tellus.test', name: 'Vikram Security', roles: ['SECURITY_ADMIN'] },
+  { email: 'auditor@tellus.test', name: 'Lakshmi Auditor', roles: ['AUDITOR'] },
 ];
 
 const MAX_FAILED_LOGINS = 5;
@@ -31,7 +31,7 @@ const CHALLENGE_MS = 5 * 60_000;
 const MAX_MFA_ATTEMPTS = 5;
 const SESSION_MS = 8 * 60 * 60_000;
 const RESET_MS = 30 * 60_000;
-const STORAGE_KEY = 'pitchgo-admin-web:mock-db:v1';
+const STORAGE_KEY = 'tellus-admin-web:mock-db:v1';
 
 interface UserRecord {
   id: string;

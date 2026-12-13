@@ -2,7 +2,7 @@
 
 Each request:
   1. authenticates through admin_auth_api.current_admin (session expiry, revocation, idle time),
-  2. opens one transaction as pitchgo_app and binds the session digest and client IP with
+  2. opens one transaction as tellus_app and binds the session digest and client IP with
      transaction-local settings,
   3. calls an operations.admin_* SECURITY DEFINER gateway. The gateway re-resolves the admin
      from the digest and checks the permission inside PostgreSQL (backend/database/admin_access.sql).

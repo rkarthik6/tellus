@@ -17,4 +17,4 @@ BEGIN
  IF EXISTS(SELECT 1 FROM finance.payment_orders q WHERE q.organization_id=o AND q.booking_id=b AND q.status='CAPTURED' AND NOT EXISTS(SELECT 1 FROM finance.payment_allocations a WHERE a.organization_id=o AND a.order_id=q.id)) THEN RAISE EXCEPTION 'unallocated capture'; END IF;
  RETURN total;
 END $$;
-REVOKE ALL ON FUNCTION reservation.funding_balance(uuid,uuid) FROM PUBLIC,pitchgo_app,pitchgo_booking_executor;
+REVOKE ALL ON FUNCTION reservation.funding_balance(uuid,uuid) FROM PUBLIC,tellus_app,tellus_booking_executor;

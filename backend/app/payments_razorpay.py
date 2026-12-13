@@ -27,7 +27,7 @@ from app import booking_store
 from app import user_api as u
 
 router = APIRouter(prefix='/api/v1')
-log = logging.getLogger('pitchgo.payments')
+log = logging.getLogger('tellus.payments')
 API = 'https://api.razorpay.com/v1'
 MIN_AMOUNT_MINOR = 100  # Razorpay minimum: 100 paise
 checkout_tokens: dict[str, dict] = {}
@@ -134,7 +134,7 @@ def create_order(hold_id: uuid.UUID, body: OrderRequest, ctx=Depends(u.current))
         # One order per hold: the amount always comes from the server-side hold, never from the client.
         order = provider('POST', '/orders', json={
             'amount': hold['total_minor'], 'currency': hold['currency'], 'receipt': hold['id'][:40],
-            'notes': {'hold_id': hold['id'], 'environment': 'pitchgo-sandbox'},
+            'notes': {'hold_id': hold['id'], 'environment': 'tellus-sandbox'},
         })
         with u.lock:
             existing = razorpay_orders.setdefault(hold['id'], {
@@ -161,7 +161,7 @@ def checkout_page(token: str):
     nonce = secrets.token_urlsafe(16)
     options = {
         'key': key_id, 'order_id': order['id'], 'amount': order['amount'], 'currency': order['currency'],
-        'name': 'pitchGo (test mode)', 'description': 'Cricket ground booking (sandbox, no real money)',
+        'name': 'Tellus (test mode)', 'description': 'Cricket ground booking (sandbox, no real money)',
     }
     page = PAGE.replace('{{NONCE}}', nonce).replace('{{OPTIONS}}', json.dumps(options).replace('<', '\\u003c')) \
         .replace('{{TOKEN}}', json.dumps(token)).replace('{{AMOUNT}}', html.escape(f"₹{order['amount'] / 100:,.2f}")) \
@@ -283,7 +283,7 @@ async def webhook(request: Request):
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>pitchGo test payment</title>
+<title>Tellus test payment</title>
 <style>
 body{margin:0;font-family:system-ui,sans-serif;background:#F1F5F1;color:#14372B}
 main{max-width:420px;margin:0 auto;padding:24px 16px;display:grid;gap:14px}
@@ -293,7 +293,7 @@ button{min-height:48px;border:0;border-radius:12px;background:#0F5A3F;color:#fff
 button:disabled{opacity:.5}#status{min-height:22px;font-weight:600}.muted{color:#4A6357;font-size:14px}
 </style></head><body><main>
 <span class="badge">TEST MODE · no real money</span>
-<div class="card"><h1>Pay {{AMOUNT}}</h1><span class="muted">pitchGo cricket ground booking</span></div>
+<div class="card"><h1>Pay {{AMOUNT}}</h1><span class="muted">Tellus cricket ground booking</span></div>
 <button id="pay" type="button">Pay with Razorpay</button>
 <div id="status" role="status"></div>
 <p class="muted">Test UPI: success@razorpay · Test card: 4100 2800 0000 1007, any future expiry, CVV 123</p>
@@ -310,7 +310,7 @@ button.onclick=()=>{
  button.disabled=true;say('Opening Razorpay…');
  const rzp=new Razorpay({...options,
   handler:async r=>{say('Verifying payment…');
-   try{const d=await post('/api/v1/payments/razorpay/verify',{token,...r});say('Payment confirmed. Booking '+d.booking_reference+'. Return to the pitchGo app.')}
+   try{const d=await post('/api/v1/payments/razorpay/verify',{token,...r});say('Payment confirmed. Booking '+d.booking_reference+'. Return to the Tellus app.')}
    catch(e){say(e.message);button.disabled=false}},
   modal:{ondismiss:()=>{say('Payment cancelled. You can try again while the hold is active.');button.disabled=false}}});
  rzp.on('payment.failed',r=>{const e=r.error||{};say('Payment failed: '+(e.description||'unknown error'));button.disabled=false;

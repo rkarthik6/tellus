@@ -1,7 +1,7 @@
 -- Admin web phase 12, security and administration (ADM-099 to ADM-108).
 --
--- Reads are SECURITY DEFINER gateways owned by pitchgo_admin_owner (SELECT only, as before).
--- Writes are owned by the new NOLOGIN role pitchgo_security_owner:
+-- Reads are SECURITY DEFINER gateways owned by tellus_admin_owner (SELECT only, as before).
+-- Writes are owned by the new NOLOGIN role tellus_security_owner:
 --   suspend / reactivate an admin and revoke admin web sessions   security:manage
 --   change an admin's roles, invite and revoke invitations          admins:manage (SUPER_ADMIN)
 -- Rules: nobody changes their own account here; only a SUPER_ADMIN changes a SUPER_ADMIN; the last
@@ -16,14 +16,14 @@
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_security_owner') THEN
-   CREATE ROLE pitchgo_security_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_security_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_security_owner') THEN
+   CREATE ROLE tellus_security_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_security_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_security_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_security_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_security_owner') THEN
-   RAISE EXCEPTION 'pitchgo_security_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_security_owner') THEN
+   RAISE EXCEPTION 'tellus_security_owner must have no members';
  END IF;
 END $$;
 
@@ -46,19 +46,19 @@ ALTER TABLE iam.admin_invitations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE iam.admin_invitations FORCE ROW LEVEL SECURITY;
 
 -- 2. Privileges -------------------------------------------------------------------------------
--- Reader (pitchgo_admin_owner): SELECT only. The TOTP secret column is never granted.
+-- Reader (tellus_admin_owner): SELECT only. The TOTP secret column is never granted.
 GRANT SELECT ON iam.admin_invitations, compliance.security_incidents, compliance.retention_policies,
-  compliance.legal_holds, iam.account_status_history TO pitchgo_admin_owner;
-GRANT SELECT (id, user_id, created_at, disabled_at) ON iam.mfa_factors TO pitchgo_admin_owner;
+  compliance.legal_holds, iam.account_status_history TO tellus_admin_owner;
+GRANT SELECT (id, user_id, created_at, disabled_at) ON iam.mfa_factors TO tellus_admin_owner;
 
--- Writer (pitchgo_security_owner).
-GRANT USAGE ON SCHEMA iam, operations TO pitchgo_security_owner;
-GRANT SELECT ON iam.users, iam.roles, iam.user_roles, iam.sessions, iam.admin_invitations TO pitchgo_security_owner;
-GRANT UPDATE (status) ON iam.users TO pitchgo_security_owner;
-GRANT INSERT, DELETE ON iam.user_roles TO pitchgo_security_owner;
-GRANT UPDATE (revoked_at) ON iam.sessions TO pitchgo_security_owner;
-GRANT INSERT, UPDATE (revoked_at, revoked_by) ON iam.admin_invitations TO pitchgo_security_owner;
-GRANT INSERT ON iam.account_status_history, operations.security_events TO pitchgo_security_owner;
+-- Writer (tellus_security_owner).
+GRANT USAGE ON SCHEMA iam, operations TO tellus_security_owner;
+GRANT SELECT ON iam.users, iam.roles, iam.user_roles, iam.sessions, iam.admin_invitations TO tellus_security_owner;
+GRANT UPDATE (status) ON iam.users TO tellus_security_owner;
+GRANT INSERT, DELETE ON iam.user_roles TO tellus_security_owner;
+GRANT UPDATE (revoked_at) ON iam.sessions TO tellus_security_owner;
+GRANT INSERT, UPDATE (revoked_at, revoked_by) ON iam.admin_invitations TO tellus_security_owner;
+GRANT INSERT ON iam.account_status_history, operations.security_events TO tellus_security_owner;
 
 DO $$
 DECLARE t text;
@@ -67,29 +67,29 @@ BEGIN
    'compliance.legal_holds','iam.account_status_history','iam.mfa_factors'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity)
       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname||'.'||tablename=t AND policyname='admin_security_read') THEN
-     EXECUTE format('CREATE POLICY admin_security_read ON %s FOR SELECT TO pitchgo_admin_owner USING (true)', t);
+     EXECUTE format('CREATE POLICY admin_security_read ON %s FOR SELECT TO tellus_admin_owner USING (true)', t);
    END IF;
  END LOOP;
  -- The writer sees and changes admin accounts only, never customers.
  FOREACH t IN ARRAY ARRAY['iam.users','iam.user_roles','iam.sessions'] LOOP
-   EXECUTE format('CREATE POLICY security_owner_admins ON %s FOR ALL TO pitchgo_security_owner USING (%s) WITH CHECK (%s)', t,
+   EXECUTE format('CREATE POLICY security_owner_admins ON %s FOR ALL TO tellus_security_owner USING (%s) WITH CHECK (%s)', t,
      CASE t WHEN 'iam.users' THEN 'iam.is_admin_user(id)' ELSE 'iam.is_admin_user(user_id)' END,
      CASE t WHEN 'iam.users' THEN 'iam.is_admin_user(id)' ELSE 'iam.is_admin_user(user_id)' END);
  END LOOP;
- CREATE POLICY security_owner_all ON iam.admin_invitations FOR ALL TO pitchgo_security_owner USING (true) WITH CHECK (true);
+ CREATE POLICY security_owner_all ON iam.admin_invitations FOR ALL TO tellus_security_owner USING (true) WITH CHECK (true);
  IF EXISTS (SELECT 1 FROM pg_class WHERE oid='iam.roles'::regclass AND relrowsecurity) THEN
-   CREATE POLICY security_owner_read ON iam.roles FOR SELECT TO pitchgo_security_owner USING (true);
+   CREATE POLICY security_owner_read ON iam.roles FOR SELECT TO tellus_security_owner USING (true);
  END IF;
  IF EXISTS (SELECT 1 FROM pg_class WHERE oid='iam.account_status_history'::regclass AND relrowsecurity) THEN
-   CREATE POLICY security_owner_insert ON iam.account_status_history FOR INSERT TO pitchgo_security_owner WITH CHECK (iam.is_admin_user(user_id));
+   CREATE POLICY security_owner_insert ON iam.account_status_history FOR INSERT TO tellus_security_owner WITH CHECK (iam.is_admin_user(user_id));
  END IF;
  IF EXISTS (SELECT 1 FROM pg_class WHERE oid='operations.security_events'::regclass AND relrowsecurity) THEN
-   CREATE POLICY security_owner_insert ON operations.security_events FOR INSERT TO pitchgo_security_owner WITH CHECK (event_type LIKE 'ADMIN\_%');
+   CREATE POLICY security_owner_insert ON operations.security_events FOR INSERT TO tellus_security_owner WITH CHECK (event_type LIKE 'ADMIN\_%');
  END IF;
 END $$;
 
 GRANT EXECUTE ON FUNCTION iam.admin_require(text), iam.admin_can(uuid,text), iam.admin_roles(), iam.is_admin_user(uuid),
-  operations.admin_audit(uuid,text,text,uuid,jsonb), operations.admin_ts(timestamptz) TO pitchgo_security_owner;
+  operations.admin_audit(uuid,text,text,uuid,jsonb), operations.admin_ts(timestamptz) TO tellus_security_owner;
 
 -- 3. Helpers ----------------------------------------------------------------------------------
 -- An admin as {id, displayName, email, status, roles[], mfaEnrolled}.
@@ -121,7 +121,7 @@ CREATE FUNCTION operations.admin_sec_invite_json(i iam.admin_invitations) RETURN
    'revokedAt', operations.admin_ts(i.revoked_at), 'revokedBy', operations.admin_sec_name(i.revoked_by))
 $$;
 
--- 4. Read gateways (pitchgo_admin_owner) ------------------------------------------------------
+-- 4. Read gateways (tellus_admin_owner) ------------------------------------------------------
 -- ADM-099. Admin accounts with roles, MFA, last sign-in and live admin web sessions.
 CREATE FUNCTION operations.admin_sec_admins(p_q text, p_status text, p_limit int, p_offset int) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -324,7 +324,7 @@ BEGIN
   'editable', false);
 END $$;
 
--- 5. Write gateways (pitchgo_security_owner) -------------------------------------------------
+-- 5. Write gateways (tellus_security_owner) -------------------------------------------------
 -- iam.guard_user_status (identity) records the status history and revokes every session of a user who
 -- stops being ACTIVE, so the gateways below only change the status.
 
@@ -358,7 +358,7 @@ DECLARE a uuid := iam.admin_require('security:manage'); u iam.users; n int := 0;
   reason text := NULLIF(btrim(p_reason), '');
 BEGIN
  -- One change at a time, so two admins can't each suspend the other last super admin.
- PERFORM pg_advisory_xact_lock(hashtext('pitchgo.admin_accounts'));
+ PERFORM pg_advisory_xact_lock(hashtext('tellus.admin_accounts'));
  IF p_status NOT IN ('ACTIVE','SUSPENDED') THEN RAISE EXCEPTION 'Status must be ACTIVE or SUSPENDED' USING ERRCODE='22023'; END IF;
  IF reason IS NULL OR length(reason) NOT BETWEEN 3 AND 300 THEN
    RAISE EXCEPTION 'Give a reason of 3 to 300 characters' USING ERRCODE='22023';
@@ -384,7 +384,7 @@ CREATE FUNCTION operations.security_admin_roles(p_user uuid, p_roles text[]) RET
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE a uuid := iam.admin_require('admins:manage'); u iam.users; before text[]; after text[];
 BEGIN
- PERFORM pg_advisory_xact_lock(hashtext('pitchgo.admin_accounts'));
+ PERFORM pg_advisory_xact_lock(hashtext('tellus.admin_accounts'));
  after := ARRAY(SELECT DISTINCT x FROM unnest(p_roles) x ORDER BY x);
  IF cardinality(after) = 0 OR NOT after <@ iam.admin_roles() THEN
    RAISE EXCEPTION 'Choose one or more admin roles' USING ERRCODE='22023';
@@ -432,7 +432,7 @@ BEGIN
  IF n IS NULL OR length(n) NOT BETWEEN 2 AND 80 THEN RAISE EXCEPTION 'Name must be 2 to 80 characters' USING ERRCODE='22023'; END IF;
  IF cardinality(rs) = 0 OR NOT rs <@ iam.admin_roles() THEN RAISE EXCEPTION 'Choose one or more admin roles' USING ERRCODE='22023'; END IF;
  IF p_days IS NULL OR p_days NOT BETWEEN 1 AND 14 THEN RAISE EXCEPTION 'Expiry must be 1 to 14 days' USING ERRCODE='22023'; END IF;
- PERFORM pg_advisory_xact_lock(hashtext('pitchgo.admin_invite:' || e));
+ PERFORM pg_advisory_xact_lock(hashtext('tellus.admin_invite:' || e));
  IF EXISTS (SELECT 1 FROM iam.users u WHERE lower(u.email)=e AND iam.is_admin_user(u.id)) THEN
    RAISE EXCEPTION 'This email already belongs to an admin' USING ERRCODE='23505';
  END IF;
@@ -475,29 +475,29 @@ DECLARE f text;
    'operations.security_invite_revoke(uuid)'];
 BEGIN
  FOREACH f IN ARRAY read_helpers || reads LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_admin_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_admin_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
  FOREACH f IN ARRAY write_helpers || writes LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_security_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_security_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
  -- The writer returns the same JSON shapes as the reader.
  EXECUTE 'GRANT EXECUTE ON FUNCTION operations.admin_sec_person(uuid), operations.admin_sec_name(uuid),
    operations.admin_sec_invite_status(iam.admin_invitations), operations.admin_sec_invite_json(iam.admin_invitations)
-   TO pitchgo_security_owner';
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+   TO tellus_security_owner';
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    FOREACH f IN ARRAY reads || writes LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;
 
--- The reader helpers read these tables as pitchgo_admin_owner; the writer calls them too.
-GRANT SELECT ON iam.login_events TO pitchgo_admin_owner;
-GRANT SELECT (id, user_id, disabled_at) ON iam.mfa_factors TO pitchgo_security_owner;
+-- The reader helpers read these tables as tellus_admin_owner; the writer calls them too.
+GRANT SELECT ON iam.login_events TO tellus_admin_owner;
+GRANT SELECT (id, user_id, disabled_at) ON iam.mfa_factors TO tellus_security_owner;
 DO $$ BEGIN
  IF EXISTS (SELECT 1 FROM pg_class WHERE oid='iam.mfa_factors'::regclass AND relrowsecurity) THEN
-   CREATE POLICY security_owner_read ON iam.mfa_factors FOR SELECT TO pitchgo_security_owner USING (iam.is_admin_user(user_id));
+   CREATE POLICY security_owner_read ON iam.mfa_factors FOR SELECT TO tellus_security_owner USING (iam.is_admin_user(user_id));
  END IF;
 END $$;

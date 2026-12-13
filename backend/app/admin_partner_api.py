@@ -20,7 +20,7 @@ from app.db import engine
 from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1/admin', tags=['admin owners and grounds'],
-                   dependencies=[Depends(limit('admin_data', 'PITCHGO_RATE_ADMIN_DATA', '300/60'))])
+                   dependencies=[Depends(limit('admin_data', 'TELLUS_RATE_ADMIN_DATA', '300/60'))])
 
 _STATUS = {'P0002': 404, '55000': 409, '23505': 409, '23P01': 409, '22023': 422}
 
@@ -77,7 +77,7 @@ ApplicationStatus = Literal['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']
 class Decision(BaseModel):
     decision: Literal['APPROVED', 'REJECTED', 'SUSPENDED']
     reason: str | None = Reason
-    # 0047: approve as PitchGo-owned (PitchGo's own grounds: no commission, GST registration or payout account).
+    # 0047: approve as Tellus-owned (Tellus's own grounds: no commission, GST registration or payout account).
     platform_owned: bool = False
 
 
@@ -106,7 +106,7 @@ def application(application_id: uuid.UUID, scope: AdminScope = Depends(require('
 @router.post('/owners/applications/{application_id}/decision')
 def decide(application_id: uuid.UUID, body: Decision, scope: AdminScope = Depends(require('owners:verify'))):
     if body.platform_owned and body.decision != 'APPROVED':
-        raise HTTPException(422, 'Only an approval can mark the owner as PitchGo-owned.')
+        raise HTTPException(422, 'Only an approval can mark the owner as Tellus-owned.')
     with _tx(scope) as c:  # one transaction: the approval and the flag succeed or fail together
         result = c.execute(text('SELECT organization.admin_application_decide(:id, :d, :r)'),
                            dict(id=application_id, d=body.decision, r=body.reason)).scalar_one()

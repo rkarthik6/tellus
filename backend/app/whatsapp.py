@@ -33,7 +33,7 @@ MODES = ('simulation', 'meta')
 # Meta error codes that mean "not sent, try later": rate limits and temporary unavailability.
 RETRY_CODES = {4, 80007, 130429, 131016, 131048, 131056}
 TOKEN_CODES = {190}
-# Booking type shown in the message. pitchGo takes full-ground bookings only (decided 2026-12-03).
+# Booking type shown in the message. Tellus takes full-ground bookings only (decided 2026-12-03).
 BOOKING_TYPES = {'FULL': 'Full Ground', 'TEAM_A': 'Team A', 'TEAM_B': 'Team B', 'A': 'Team A', 'B': 'Team B'}
 
 
@@ -153,7 +153,7 @@ def booking_reference(booking_id) -> str:
 def location_text(locality: str | None, city: str | None) -> str:
     """'Area, City' (decided 2026-12-06). Falls back to whatever part exists."""
     parts = [_clean(p, 80) for p in (locality, city) if _clean(p, 80)]
-    return ', '.join(parts) or 'See the pitchGo app'
+    return ', '.join(parts) or 'See the Tellus app'
 
 
 def directions_query(claim: dict) -> str:
@@ -210,7 +210,7 @@ def preview(claim: dict) -> str:
         f"🏏 Hi {p['name']},\n\nYour cricket ground booking is confirmed.\n\n"
         f"Booking ID: {p['reference']}\nGround: {p['ground']}\nLocation: {p['location']}\n"
         f"Date: {p['date']}\nTiming: {p['start']} – {p['end']}\nBooking Type: {p['booking_type']}\n\n"
-        'Thank you for choosing pitchGo!'
+        'Thank you for choosing Tellus!'
     )
 
 

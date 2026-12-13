@@ -14,7 +14,7 @@ Each run:
 A booking is never affected: confirmation committed long before this runs.
 An expired Meta token stops the run and logs an alert; the claimed delivery goes back to PENDING (RETRY).
 
-Run: in the API process (WHATSAPP_ENABLED=true, PITCHGO_BOOKING_STORE=postgres, WHATSAPP_WORKER not '0'),
+Run: in the API process (WHATSAPP_ENABLED=true, TELLUS_BOOKING_STORE=postgres, WHATSAPP_WORKER not '0'),
 or once from a shell: python -m app.whatsapp_worker
 """
 import json
@@ -27,12 +27,12 @@ from sqlalchemy import text
 
 from app import whatsapp as wa
 
-log = logging.getLogger('pitchgo.whatsapp')
+log = logging.getLogger('tellus.whatsapp')
 BATCH = 20
 
 
 def enabled() -> bool:
-    if os.getenv('WHATSAPP_WORKER', '1') == '0' or os.getenv('PITCHGO_BOOKING_STORE') != 'postgres':
+    if os.getenv('WHATSAPP_WORKER', '1') == '0' or os.getenv('TELLUS_BOOKING_STORE') != 'postgres':
         return False
     try:
         return wa.config().enabled
@@ -130,7 +130,7 @@ def start_background(interval: float | None = None) -> threading.Thread | None:
                 run_once()
             except Exception:  # keep the worker alive; deliveries stay where they are
                 log.exception('whatsapp worker run failed')
-    thread = threading.Thread(target=loop, name='pitchgo-whatsapp-worker', daemon=True)
+    thread = threading.Thread(target=loop, name='tellus-whatsapp-worker', daemon=True)
     thread.start()
     log.info('whatsapp worker started mode=%s interval=%ss', wa.config().mode, interval)
     return thread
@@ -143,5 +143,5 @@ def stop_background():
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
     if not enabled():
-        raise SystemExit('WhatsApp worker disabled: needs WHATSAPP_ENABLED=true and PITCHGO_BOOKING_STORE=postgres')
+        raise SystemExit('WhatsApp worker disabled: needs WHATSAPP_ENABLED=true and TELLUS_BOOKING_STORE=postgres')
     print(run_once())

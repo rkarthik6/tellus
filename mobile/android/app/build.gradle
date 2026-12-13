@@ -81,11 +81,11 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
-def uploadKeyPath = System.getenv('PITCHGO_UPLOAD_KEYSTORE')
-def uploadPassword = System.getenv('PITCHGO_UPLOAD_STORE_PASSWORD')
-def uploadAlias = System.getenv('PITCHGO_UPLOAD_KEY_ALIAS')
-def uploadKeyPassword = System.getenv('PITCHGO_UPLOAD_KEY_PASSWORD')
-def releaseVersionCode = System.getenv('PITCHGO_ANDROID_VERSION_CODE')?.toInteger()
+def uploadKeyPath = System.getenv('TELLUS_UPLOAD_KEYSTORE')
+def uploadPassword = System.getenv('TELLUS_UPLOAD_STORE_PASSWORD')
+def uploadAlias = System.getenv('TELLUS_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = System.getenv('TELLUS_UPLOAD_KEY_PASSWORD')
+def releaseVersionCode = System.getenv('TELLUS_ANDROID_VERSION_CODE')?.toInteger()
 def hasUploadSigning = uploadKeyPath && uploadPassword && uploadAlias && uploadKeyPassword
 
 android {
@@ -94,9 +94,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'in.pitchgo.app'
+    namespace 'in.tellus.app'
     defaultConfig {
-        applicationId 'in.pitchgo.app'
+        applicationId 'in.tellus.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode releaseVersionCode ?: 1
@@ -207,7 +207,7 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
             throw new GradleException('Release requires a dedicated upload key.')
         }
         if (releaseVersionCode == null || releaseVersionCode < 1 || releaseVersionCode > 2100000000) {
-            throw new GradleException('Set PITCHGO_ANDROID_VERSION_CODE to the next unused Play version code.')
+            throw new GradleException('Set TELLUS_ANDROID_VERSION_CODE to the next unused Play version code.')
         }
         def origin = new URI(System.getenv('EXPO_PUBLIC_API_URL') ?: '')
         if (origin.scheme != 'https' || !origin.host || origin.userInfo || origin.query || origin.fragment ||

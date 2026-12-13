@@ -30,8 +30,8 @@ const newId = () => `00000000-0000-4000-9000-${(++seq).toString(16).padStart(12,
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 /** Simulated mode: where the saved app name lives, so the signed-out screens can read it too. */
-export const MOCK_APP_NAME_KEY = 'pitchgo.simulated.appName';
-export const mockAppName = () => localStorage.getItem(MOCK_APP_NAME_KEY) ?? 'pitchGo';
+export const MOCK_APP_NAME_KEY = 'tellus.simulated.appName';
+export const mockAppName = () => localStorage.getItem(MOCK_APP_NAME_KEY) ?? 'Tellus';
 
 export function createMockPlatform(requirePermission: RequirePermission, now: () => number = Date.now): AdminPlatformApi {
   const branding = { version: localStorage.getItem(MOCK_APP_NAME_KEY) ? 1 : 0, updatedAt: null as string | null, updatedBy: null as string | null };

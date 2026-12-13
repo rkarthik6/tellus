@@ -30,7 +30,7 @@ from app.user_api import current
 
 router = APIRouter(prefix='/api/v1/privacy')
 page_router = APIRouter()
-privacy_limit = Depends(limit('privacy', 'PITCHGO_RATE_PRIVACY', '20/60'))
+privacy_limit = Depends(limit('privacy', 'TELLUS_RATE_PRIVACY', '20/60'))
 TOKEN_CHARS = set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_')
 
 
@@ -86,7 +86,7 @@ def download_export(token: str, _rl=privacy_limit):
     if data is None:
         raise HTTPException(404, 'Export link not found or expired')
     return Response(json.dumps(data, indent=2, default=str), media_type='application/json',
-                    headers={'Content-Disposition': 'attachment; filename="pitchgo-my-data.json"'})
+                    headers={'Content-Disposition': 'attachment; filename="tellus-my-data.json"'})
 
 
 def _verified_uid(body: IdentityBody) -> str:
@@ -121,14 +121,14 @@ def deletion_cancel(body: IdentityBody, _rl=privacy_limit):
 
 DELETE_PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delete your pitchGo account</title>
+<title>Delete your Tellus account</title>
 <style>body{font-family:system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2b22}
 h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6rem}li{margin:.3rem 0}.note{background:#f3f6f4;padding:.8rem 1rem;border-radius:8px}</style>
 </head><body>
-<h1>Delete your pitchGo account</h1>
-<p>You can ask us to delete your pitchGo account and the personal data linked to it.</p>
+<h1>Delete your Tellus account</h1>
+<p>You can ask us to delete your Tellus account and the personal data linked to it.</p>
 <h2>In the app (fastest)</h2>
-<ol><li>Open pitchGo and sign in with your mobile number.</li>
+<ol><li>Open Tellus and sign in with your mobile number.</li>
 <li>Go to <strong>Profile &rarr; Account settings &rarr; Request account deletion</strong>.</li>
 <li>Type <strong>DELETE</strong> and confirm. You are signed out on every device.</li></ol>
 <h2>Without the app</h2>

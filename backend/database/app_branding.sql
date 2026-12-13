@@ -1,12 +1,12 @@
 -- Migration 0048_app_branding (CR-030). User request 2026-12-08: the
--- "pitchGo" title is editable in the admin web and shown by the admin web and the mobile app.
+-- "Tellus" title is editable in the admin web and shown by the admin web and the mobile app.
 -- Stored as the system setting 'branding.app_name' (a JSON string). It has its own validated gateway; the generic
 -- settings screen does not list or edit it.
 
--- Public read: any caller, including signed-out screens. Default 'pitchGo' until an admin saves a name.
+-- Public read: any caller, including signed-out screens. Default 'Tellus' until an admin saves a name.
 CREATE FUNCTION operations.public_branding() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
- SELECT jsonb_build_object('appName', COALESCE((SELECT value #>> '{}' FROM operations.system_settings WHERE key='branding.app_name'), 'pitchGo'))
+ SELECT jsonb_build_object('appName', COALESCE((SELECT value #>> '{}' FROM operations.system_settings WHERE key='branding.app_name'), 'Tellus'))
 $$;
 
 -- Admin read (settings:view): the name, its version (0 = never saved) and who changed it last.
@@ -89,10 +89,10 @@ DECLARE f text;
 BEGIN
  FOREACH f IN ARRAY ARRAY['operations.public_branding()','operations.platform_branding()',
                           'operations.platform_branding_save(text,int)'] LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_platform_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_platform_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
-   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END IF;
  END LOOP;
 END $$;

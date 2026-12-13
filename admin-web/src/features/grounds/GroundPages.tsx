@@ -134,7 +134,7 @@ export function AllGroundsPage() {
       id="ADM-029"
       view="ALL"
       title="All grounds"
-      description="Every ground on pitchGo. Grounds added by owners need verification; seeded catalogue grounds are listed as unreviewed."
+      description="Every ground on Tellus. Grounds added by owners need verification; seeded catalogue grounds are listed as unreviewed."
     />
   );
 }

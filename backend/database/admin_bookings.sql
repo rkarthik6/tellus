@@ -1,32 +1,32 @@
 -- Admin web bookings, read-only (roadmap stage 5, slice 5.2): ADM-041 to ADM-046 and ADM-050.
--- Same model as admin_access.sql: SECURITY DEFINER gateways owned by pitchgo_admin_owner,
+-- Same model as admin_access.sql: SECURITY DEFINER gateways owned by tellus_admin_owner,
 -- permission checked in the database, read-only, no new tables or columns.
 -- Bookings are never changed here. Admin booking changes (slice 5.9) will go through the booking
 -- engine's gateways.
 
 -- 1. More read access for the gateway owner.
-GRANT USAGE ON SCHEMA master TO pitchgo_admin_owner;
+GRANT USAGE ON SCHEMA master TO tellus_admin_owner;
 GRANT SELECT ON reservation.holds, reservation.quotes, reservation.quote_lines, reservation.quote_teams,
   reservation.cancellations, reservation.reschedules, reservation.booking_price_snapshots,
   reservation.participation_rights, reservation.resource_allocations, reservation.booking_status_history,
   finance.payment_attempts, finance.refund_events, master.cancellation_reasons, master.cities,
-  venue.ground_addresses TO pitchgo_admin_owner;
+  venue.ground_addresses TO tellus_admin_owner;
 
-CREATE POLICY admin_access_read ON reservation.holds FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.quotes FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.quote_lines FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.quote_teams FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.cancellations FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.reschedules FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.booking_price_snapshots FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.participation_rights FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.resource_allocations FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON reservation.booking_status_history FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.payment_attempts FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON finance.refund_events FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON master.cancellation_reasons FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON master.cities FOR SELECT TO pitchgo_admin_owner USING (true);
-CREATE POLICY admin_access_read ON venue.ground_addresses FOR SELECT TO pitchgo_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.holds FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.quotes FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.quote_lines FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.quote_teams FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.cancellations FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.reschedules FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.booking_price_snapshots FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.participation_rights FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.resource_allocations FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON reservation.booking_status_history FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.payment_attempts FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON finance.refund_events FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON master.cancellation_reasons FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON master.cities FOR SELECT TO tellus_admin_owner USING (true);
+CREATE POLICY admin_access_read ON venue.ground_addresses FOR SELECT TO tellus_admin_owner USING (true);
 
 -- 2. Helpers (owner only).
 CREATE FUNCTION operations.admin_ts(t timestamptz) RETURNS text LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
@@ -73,7 +73,7 @@ BEGIN
    'side', r.side, 'teamName', r.team_name, 'ballType', r.ball_type, 'format', r.match_format);
 END $$;
 
--- 3. Gateways callable by pitchgo_app.
+-- 3. Gateways callable by tellus_app.
 
 -- ADM-041/043/044/045. p_view: ALL | UPCOMING | COMPLETED | CANCELLED.
 -- COMPLETED also lists CONFIRMED bookings whose match has ended: the completion job (B6) is not
@@ -269,13 +269,13 @@ BEGIN
 END $$;
 
 -- 4. Ownership and execute rights.
-ALTER FUNCTION operations.admin_ts(timestamptz) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_booking_base(uuid) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_booking_json(record) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_bookings(text,text,text,date,date,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_booking(uuid) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_expired_holds(date,date,int,int) OWNER TO pitchgo_admin_owner;
-ALTER FUNCTION operations.admin_match_session(uuid) OWNER TO pitchgo_admin_owner;
+ALTER FUNCTION operations.admin_ts(timestamptz) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_booking_base(uuid) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_booking_json(record) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_bookings(text,text,text,date,date,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_booking(uuid) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_expired_holds(date,date,int,int) OWNER TO tellus_admin_owner;
+ALTER FUNCTION operations.admin_match_session(uuid) OWNER TO tellus_admin_owner;
 
 REVOKE ALL ON FUNCTION operations.admin_ts(timestamptz), operations.admin_booking_base(uuid), operations.admin_booking_json(record),
   operations.admin_bookings(text,text,text,date,date,int,int), operations.admin_booking(uuid),
@@ -283,8 +283,8 @@ REVOKE ALL ON FUNCTION operations.admin_ts(timestamptz), operations.admin_bookin
 FROM PUBLIC;
 
 DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
   GRANT EXECUTE ON FUNCTION operations.admin_bookings(text,text,text,date,date,int,int), operations.admin_booking(uuid),
-    operations.admin_expired_holds(date,date,int,int), operations.admin_match_session(uuid) TO pitchgo_app;
+    operations.admin_expired_holds(date,date,int,int), operations.admin_match_session(uuid) TO tellus_app;
  END IF;
 END $$;

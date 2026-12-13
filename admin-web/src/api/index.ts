@@ -26,15 +26,15 @@ export const authApi: AdminAuthApi =
     ? createLiveAuthApi(baseUrl)
     : createMockAuthApi({ onResetEmail: (email, link) => resetListeners.forEach((l) => l(email, link)) });
 
-/** The app name to show (0048): public, no sign-in needed. Falls back to "pitchGo". */
+/** The app name to show (0048): public, no sign-in needed. Falls back to "Tellus". */
 export async function fetchAppName(): Promise<string> {
   if (API_MODE === 'mock') return mockAppName();
   try {
     const r = await fetch(`${baseUrl}/api/v1/branding`);
     const body = r.ok ? ((await r.json()) as { appName?: unknown }) : {};
-    return typeof body.appName === 'string' && body.appName ? body.appName : 'pitchGo';
+    return typeof body.appName === 'string' && body.appName ? body.appName : 'Tellus';
   } catch {
-    return 'pitchGo';
+    return 'Tellus';
   }
 }
 

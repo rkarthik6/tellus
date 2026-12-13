@@ -1,4 +1,4 @@
-"""PostgreSQL access for endpoints that persist to the database (runtime role pitchgo_app).
+"""PostgreSQL access for endpoints that persist to the database (runtime role tellus_app).
 
 Pool settings come from the environment (DB_POOL_SIZE, DB_MAX_OVERFLOW, DB_POOL_TIMEOUT,
 DB_POOL_RECYCLE, DB_SSL_MODE, DB_STATEMENT_TIMEOUT_MS). Sync endpoints run in Starlette's

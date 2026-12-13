@@ -29,7 +29,7 @@ export function DashboardPage() {
       <PageHeader
         title="Dashboard"
         screenId="ADM-009"
-        description={m ? `Live figures from the pitchGo database. Updated ${formatDateTime(m.generatedAt)}.` : 'Live figures from the pitchGo database.'}
+        description={m ? `Live figures from the Tellus database. Updated ${formatDateTime(m.generatedAt)}.` : 'Live figures from the Tellus database.'}
         actions={
           <Button startIcon={<Refresh />} variant="outlined" onClick={() => void metrics.refetch()} disabled={metrics.isFetching}>
             Refresh

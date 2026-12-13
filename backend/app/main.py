@@ -51,15 +51,15 @@ async def lifespan(_app):
         refund_worker.stop_background()
 
 
-app = FastAPI(lifespan=lifespan, title="pitchGo", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=lifespan, title="Tellus", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(runtime_profile.allowed_hosts()))
 from app.admin_auth_api import ADMIN_WEB_ORIGINS
 
 app.add_middleware(CORSMiddleware, allow_origins=list(ADMIN_WEB_ORIGINS),
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-                   allow_headers=["Content-Type", "Authorization", "X-PitchGo-Admin-Request"],
+                   allow_headers=["Content-Type", "Authorization", "X-Tellus-Admin-Request"],
                    allow_credentials=True)
-log = logging.getLogger("pitchgo")
+log = logging.getLogger("tellus")
 
 
 @app.middleware("http")

@@ -100,20 +100,20 @@ END $$;
 -- Narrow identity reader: no login, no bypass, no write access.
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_identity_reader') THEN
-   CREATE ROLE pitchgo_identity_reader NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_identity_reader'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_identity_reader') THEN
+   CREATE ROLE tellus_identity_reader NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_identity_reader'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_identity_reader role';
+   RAISE EXCEPTION 'unsafe existing tellus_identity_reader role';
  END IF;
 END $$;
-GRANT USAGE ON SCHEMA iam,reservation TO pitchgo_identity_reader;
-GRANT SELECT(id,status) ON iam.users TO pitchgo_identity_reader;
-CREATE POLICY identity_reader_self ON iam.users FOR SELECT TO pitchgo_identity_reader USING (replace(id::text,'-','')=substring(session_user from 15) AND session_user ~ '^pitchgo_actor_[0-9a-f]{32}$');
-ALTER FUNCTION reservation.bound_actor() OWNER TO pitchgo_identity_reader;
-REVOKE ALL ON FUNCTION reservation.bound_actor(),reservation.single_funded_payment(uuid,uuid,bigint) FROM PUBLIC,pitchgo_app,pitchgo_booking_executor;
+GRANT USAGE ON SCHEMA iam,reservation TO tellus_identity_reader;
+GRANT SELECT(id,status) ON iam.users TO tellus_identity_reader;
+CREATE POLICY identity_reader_self ON iam.users FOR SELECT TO tellus_identity_reader USING (replace(id::text,'-','')=substring(session_user from 15) AND session_user ~ '^tellus_actor_[0-9a-f]{32}$');
+ALTER FUNCTION reservation.bound_actor() OWNER TO tellus_identity_reader;
+REVOKE ALL ON FUNCTION reservation.bound_actor(),reservation.single_funded_payment(uuid,uuid,bigint) FROM PUBLIC,tellus_app,tellus_booking_executor;
 -- Existing workflow gateways still migration-owned: disable external execution pending dedicated ownership and complete RLS.
-REVOKE EXECUTE ON FUNCTION reservation.actor_issue_quote(uuid,uuid,tstzrange,text,text,text),reservation.actor_accept_quote(uuid,uuid),reservation.actor_cancel_paid(uuid,uuid,uuid),reservation.actor_move_booking(uuid,uuid,uuid,tstzrange,text,text) FROM pitchgo_booking_executor;
+REVOKE EXECUTE ON FUNCTION reservation.actor_issue_quote(uuid,uuid,tstzrange,text,text,text),reservation.actor_accept_quote(uuid,uuid),reservation.actor_cancel_paid(uuid,uuid,uuid),reservation.actor_move_booking(uuid,uuid,uuid,tstzrange,text,text) FROM tellus_booking_executor;
 
 CREATE OR REPLACE FUNCTION reservation.confirm_capture(o uuid,b uuid,payment uuid,order_id_arg uuid) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog AS $$ DECLARE k reservation.bookings%ROWTYPE; h reservation.holds%ROWTYPE; original bigint; BEGIN
  PERFORM reservation.lock_inventory(o); PERFORM reservation.expire_holds(o);

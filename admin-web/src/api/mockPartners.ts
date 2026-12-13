@@ -238,7 +238,7 @@ export function createMockPartners(requirePermission: RequirePermission, now: ()
       await requirePermission(token, 'owners:verify');
       const o = findApp(id);
       const a = o.application!;
-      if (platformOwned && decision !== 'APPROVED') throw new ApiError(422, 'Only an approval can mark the owner as PitchGo-owned.');
+      if (platformOwned && decision !== 'APPROVED') throw new ApiError(422, 'Only an approval can mark the owner as Tellus-owned.');
       const allowed = [['PENDING', 'APPROVED'], ['PENDING', 'REJECTED'], ['APPROVED', 'SUSPENDED'], ['SUSPENDED', 'APPROVED']];
       if (!allowed.some(([f, t]) => f === a.status && t === decision)) {
         throw new ApiError(409, `This application is ${a.status} and cannot be changed to ${decision}`);

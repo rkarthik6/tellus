@@ -62,29 +62,29 @@ def config():
 
 def require_key():
     try:
-        value = base64.b64decode(os.getenv('PITCHGO_PUSH_ENCRYPTION_KEY', ''), validate=True)
+        value = base64.b64decode(os.getenv('TELLUS_PUSH_ENCRYPTION_KEY', ''), validate=True)
     except binascii.Error:
         value = b''
     if len(value) != 32:
-        raise ConfigError('PITCHGO_PUSH_ENCRYPTION_KEY must encode 32 bytes')
+        raise ConfigError('TELLUS_PUSH_ENCRYPTION_KEY must encode 32 bytes')
 
 
 def _key():
-    raw = os.getenv('PITCHGO_PUSH_ENCRYPTION_KEY', '').strip()
+    raw = os.getenv('TELLUS_PUSH_ENCRYPTION_KEY', '').strip()
     if raw:
         try:
             key = base64.b64decode(raw, validate=True)
         except binascii.Error:
             key = b''
         if len(key) != 32:
-            raise ConfigError('PITCHGO_PUSH_ENCRYPTION_KEY must encode 32 bytes')
+            raise ConfigError('TELLUS_PUSH_ENCRYPTION_KEY must encode 32 bytes')
         return key
     try:
-        master = base64.b64decode(os.getenv('PITCHGO_MFA_ENCRYPTION_KEY', '').strip(), validate=True)
+        master = base64.b64decode(os.getenv('TELLUS_MFA_ENCRYPTION_KEY', '').strip(), validate=True)
     except binascii.Error:
         master = b''
     if len(master) != 32:
-        raise ConfigError('PITCHGO_PUSH_ENCRYPTION_KEY must encode 32 bytes')
+        raise ConfigError('TELLUS_PUSH_ENCRYPTION_KEY must encode 32 bytes')
     return hmac.new(master, b'pitchgo push token key v1', hashlib.sha256).digest()
 
 

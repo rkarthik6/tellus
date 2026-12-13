@@ -1,6 +1,6 @@
 -- Migration 0038: admin web phase 10, customer support (ADM-083–089).
 --
--- Gateways operations.support_* are SECURITY DEFINER, owned by pitchgo_engagement_owner (0037). Each starts with
+-- Gateways operations.support_* are SECURITY DEFINER, owned by tellus_engagement_owner (0037). Each starts with
 -- iam.admin_require(permission): reads need support:view, writes need support:manage, and every write is audited
 -- through operations.admin_audit.
 --
@@ -76,31 +76,31 @@ ALTER TABLE operations.support_tickets FORCE ROW LEVEL SECURITY;
 ALTER TABLE operations.support_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE operations.support_messages FORCE ROW LEVEL SECURITY;
 
--- 2. Privileges of the gateway owner (pitchgo_engagement_owner, 0037) -------------------------
-GRANT USAGE ON SCHEMA reservation, finance TO pitchgo_engagement_owner;
+-- 2. Privileges of the gateway owner (tellus_engagement_owner, 0037) -------------------------
+GRANT USAGE ON SCHEMA reservation, finance TO tellus_engagement_owner;
 GRANT SELECT, INSERT, UPDATE(status, priority, assigned_to, resolution, updated_by, updated_at, resolved_at, version)
-  ON operations.support_tickets TO pitchgo_engagement_owner;
-GRANT SELECT, INSERT ON operations.support_messages TO pitchgo_engagement_owner;
-GRANT USAGE ON SEQUENCE operations.support_tickets_number_seq TO pitchgo_engagement_owner;
-GRANT SELECT, UPDATE(status) ON engagement.reviews TO pitchgo_engagement_owner;
+  ON operations.support_tickets TO tellus_engagement_owner;
+GRANT SELECT, INSERT ON operations.support_messages TO tellus_engagement_owner;
+GRANT USAGE ON SEQUENCE operations.support_tickets_number_seq TO tellus_engagement_owner;
+GRANT SELECT, UPDATE(status) ON engagement.reviews TO tellus_engagement_owner;
 GRANT SELECT ON reservation.bookings, reservation.match_sessions, venue.playing_areas, finance.payment_orders,
-  operations.audit_logs TO pitchgo_engagement_owner;
+  operations.audit_logs TO tellus_engagement_owner;
 
 DO $$
 DECLARE t text;
 BEGIN
  FOREACH t IN ARRAY ARRAY['operations.support_tickets','operations.support_messages','engagement.reviews'] LOOP
-   EXECUTE format('CREATE POLICY engagement_owner_all ON %s FOR ALL TO pitchgo_engagement_owner USING (true) WITH CHECK (true)', t);
+   EXECUTE format('CREATE POLICY engagement_owner_all ON %s FOR ALL TO tellus_engagement_owner USING (true) WITH CHECK (true)', t);
  END LOOP;
  FOREACH t IN ARRAY ARRAY['reservation.bookings','reservation.match_sessions','venue.playing_areas','finance.payment_orders',
    'operations.audit_logs'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY engagement_owner_read ON %s FOR SELECT TO pitchgo_engagement_owner USING (true)', t);
+     EXECUTE format('CREATE POLICY engagement_owner_read ON %s FOR SELECT TO tellus_engagement_owner USING (true)', t);
    END IF;
  END LOOP;
 END $$;
 
-GRANT EXECUTE ON FUNCTION iam.mask_email(text) TO pitchgo_engagement_owner;
+GRANT EXECUTE ON FUNCTION iam.mask_email(text) TO tellus_engagement_owner;
 
 -- 3. Helpers ---------------------------------------------------------------------------------
 CREATE FUNCTION operations.support_ref(n bigint) RETURNS text LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
@@ -410,12 +410,12 @@ DECLARE f text;
    'operations.support_reviews(text,int,int,int)','operations.support_review_moderate(uuid,uuid,text,text)'];
 BEGIN
  FOREACH f IN ARRAY helpers || gateways LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_engagement_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_engagement_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
    FOREACH f IN ARRAY gateways LOOP
-     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO pitchgo_app', f);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO tellus_app', f);
    END LOOP;
  END IF;
 END $$;

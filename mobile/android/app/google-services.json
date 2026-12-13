@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "627212731368",
-    "project_id": "pitchgo-5f5f8",
-    "storage_bucket": "pitchgo-5f5f8.firebasestorage.app"
+    "project_number": "364012183960",
+    "project_id": "tellus-bb3b1",
+    "storage_bucket": "tellus-bb3b1.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:627212731368:android:e8a1a3a281fd686db25a5d",
+        "mobilesdk_app_id": "1:364012183960:android:c5ed9eb6ddc01f2bbc0bed",
         "android_client_info": {
-          "package_name": "in.pitchgo.app"
+          "package_name": "in.tellus.app"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDmILnct6G-yFO8-x1XCav79-XXvlPUpNs"
+          "current_key": "AIzaSyDPzi3-Qk7ywi8OCT0aW2-5Vn7-vFRdS2w"
         }
       ],
       "services": {

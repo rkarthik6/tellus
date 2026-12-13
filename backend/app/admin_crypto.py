@@ -1,6 +1,6 @@
 """TOTP (RFC 6238) and secret encryption for admin MFA.
 
-The TOTP secret is encrypted with AES-256-GCM under PITCHGO_MFA_ENCRYPTION_KEY
+The TOTP secret is encrypted with AES-256-GCM under TELLUS_MFA_ENCRYPTION_KEY
 (base64, 32 bytes) before it reaches the database. The same key derives the HMAC
 used to digest emails and IP addresses in login records.
 """
@@ -24,13 +24,13 @@ class MfaKeyMissing(RuntimeError):
 
 
 def _key() -> bytes:
-    raw = os.getenv('PITCHGO_MFA_ENCRYPTION_KEY', '')
+    raw = os.getenv('TELLUS_MFA_ENCRYPTION_KEY', '')
     try:
         key = base64.b64decode(raw, validate=True)
     except Exception:
         key = b''
     if len(key) != 32:
-        raise MfaKeyMissing('PITCHGO_MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded')
+        raise MfaKeyMissing('TELLUS_MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded')
     return key
 
 
@@ -77,7 +77,7 @@ def verify_totp(secret_b32: str, code: str, last_used_step: int, now: float | No
 
 def otpauth_uri(secret_b32: str, email: str) -> str:
     from urllib.parse import quote
-    return f'otpauth://totp/pitchGo%20Admin:{quote(email)}?secret={secret_b32}&issuer=pitchGo%20Admin&digits={DIGITS}&period={STEP_SECONDS}'
+    return f'otpauth://totp/Tellus%20Admin:{quote(email)}?secret={secret_b32}&issuer=Tellus%20Admin&digits={DIGITS}&period={STEP_SECONDS}'
 
 
 def keyed_digest(value: str) -> str:

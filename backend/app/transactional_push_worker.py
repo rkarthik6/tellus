@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from app import transactional_push as push
 
-log = logging.getLogger('pitchgo.push')
+log = logging.getLogger('tellus.push')
 
 
 def run_once(engine, cfg, batch=20):
@@ -43,7 +43,7 @@ def run_once(engine, cfg, batch=20):
 
 
 def start_background():
-    if os.getenv('PUSH_WORKER', '1') == '0' or os.getenv('PITCHGO_BOOKING_STORE') != 'postgres':
+    if os.getenv('PUSH_WORKER', '1') == '0' or os.getenv('TELLUS_BOOKING_STORE') != 'postgres':
         return None
     try:
         cfg = push.config()
@@ -64,7 +64,7 @@ def start_background():
             except Exception:
                 log.error('Push worker iteration failed')
 
-    thread = threading.Thread(target=loop, name='pitchgo-push', daemon=True)
+    thread = threading.Thread(target=loop, name='tellus-push', daemon=True)
     thread.start()
     return stop
 

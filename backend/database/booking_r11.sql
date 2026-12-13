@@ -17,17 +17,17 @@
 --  * finance.tx_refund_abandon(event, reason) records a refund the provider refused permanently
 --    (status MANUAL_REVIEW) so it stops retrying and someone can act on it.
 --
--- No actor: this is a system worker. pitchgo_app may call the three functions; amounts and
+-- No actor: this is a system worker. tellus_app may call the three functions; amounts and
 -- payment ids always come from the database, never from the caller. Accepted risk: a
 -- compromised API process could mark a refund delivered without sending it; every such row is
 -- visible in finance.refund_events.
 
-GRANT SELECT, UPDATE(published_at) ON operations.outbox_events TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_read ON operations.outbox_events FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_lock ON operations.outbox_events FOR UPDATE TO pitchgo_booking_owner USING (true) WITH CHECK (false);
-GRANT SELECT, INSERT ON finance.refund_events TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_read ON finance.refund_events FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_insert ON finance.refund_events FOR INSERT TO pitchgo_booking_owner WITH CHECK (true);
+GRANT SELECT, UPDATE(published_at) ON operations.outbox_events TO tellus_booking_owner;
+CREATE POLICY booking_owner_read ON operations.outbox_events FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_lock ON operations.outbox_events FOR UPDATE TO tellus_booking_owner USING (true) WITH CHECK (false);
+GRANT SELECT, INSERT ON finance.refund_events TO tellus_booking_owner;
+CREATE POLICY booking_owner_read ON finance.refund_events FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_insert ON finance.refund_events FOR INSERT TO tellus_booking_owner WITH CHECK (true);
 
 CREATE INDEX ix_refund_events_refund ON finance.refund_events(organization_id, refund_id);
 CREATE INDEX ix_outbox_events_refunds ON operations.outbox_events(created_at)
@@ -115,12 +115,12 @@ BEGIN
         clock_timestamp());
 END $$;
 
-ALTER FUNCTION finance.tx_refund_event(uuid) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_refund_record(operations.outbox_events,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_refund_next() OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_refund_done(uuid,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_refund_abandon(uuid,text) OWNER TO pitchgo_booking_owner;
+ALTER FUNCTION finance.tx_refund_event(uuid) OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_refund_record(operations.outbox_events,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_refund_next() OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_refund_done(uuid,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_refund_abandon(uuid,text) OWNER TO tellus_booking_owner;
 REVOKE ALL ON FUNCTION finance.tx_refund_event(uuid),finance.tx_refund_record(operations.outbox_events,text,text),
   finance.tx_refund_next(),finance.tx_refund_done(uuid,text,text),finance.tx_refund_abandon(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION finance.tx_refund_next(),finance.tx_refund_done(uuid,text,text),finance.tx_refund_abandon(uuid,text)
-TO pitchgo_app;
+TO tellus_app;

@@ -82,8 +82,8 @@ BEGIN
  PERFORM reservation.release_rights(o,b); RETURN amount;
 END $$;
 -- No direct access for application role; privileged migration owner remains trusted.
-REVOKE ALL ON ALL TABLES IN SCHEMA reservation FROM PUBLIC,pitchgo_app;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA reservation FROM PUBLIC,pitchgo_app;
+REVOKE ALL ON ALL TABLES IN SCHEMA reservation FROM PUBLIC,tellus_app;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA reservation FROM PUBLIC,tellus_app;
 CREATE OR REPLACE FUNCTION venue.guard_mapping() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$ DECLARE o uuid; a uuid; BEGIN
  IF TG_OP='UPDATE' THEN RAISE EXCEPTION 'replace mapping using delete/insert'; END IF;
  IF TG_OP='DELETE' THEN o=OLD.organization_id; a=OLD.area_id; ELSE o=NEW.organization_id; a=NEW.area_id; END IF;
@@ -94,4 +94,4 @@ CREATE OR REPLACE FUNCTION venue.guard_mapping() RETURNS trigger LANGUAGE plpgsq
  INSERT INTO venue.resource_mapping_history(id,organization_id,area_id,resource_id,action,changed_at) VALUES(gen_random_uuid(),o,a,CASE WHEN TG_OP='DELETE' THEN OLD.resource_id ELSE NEW.resource_id END,TG_OP,clock_timestamp());
  IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW;
 END $$;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA venue FROM PUBLIC,pitchgo_app;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA venue FROM PUBLIC,tellus_app;

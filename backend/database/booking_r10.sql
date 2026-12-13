@@ -1,7 +1,7 @@
 -- R10 (P1a, plan §5a): payment-order and capture gateways for the customer API.
 --
--- Same security model as r9: SECURITY DEFINER functions owned by pitchgo_booking_owner,
--- actor taken from app.actor_id (reservation.tx_actor), EXECUTE granted to pitchgo_app only.
+-- Same security model as r9: SECURITY DEFINER functions owned by tellus_booking_owner,
+-- actor taken from app.actor_id (reservation.tx_actor), EXECUTE granted to tellus_app only.
 --
 --  * finance.tx_create_payment_order(o, booking, provider, provider_order_id) -> order uuid
 --      Records the provider order for a PENDING_PAYMENT booking owned by the actor. The amount
@@ -21,16 +21,16 @@
 -- payment_orders stays lock-only for the owner except one narrow transition: an extra UPDATE
 -- policy allows CREATED -> CAPTURED and nothing else.
 
-GRANT SELECT, INSERT ON finance.payments, finance.payment_attempts, finance.payment_allocations TO pitchgo_booking_owner;
-GRANT INSERT ON finance.payment_orders TO pitchgo_booking_owner;
-CREATE POLICY booking_owner_insert ON finance.payments FOR INSERT TO pitchgo_booking_owner WITH CHECK (true);
-CREATE POLICY booking_owner_read ON finance.payment_attempts FOR SELECT TO pitchgo_booking_owner USING (true);
-CREATE POLICY booking_owner_insert ON finance.payment_attempts FOR INSERT TO pitchgo_booking_owner WITH CHECK (true);
-CREATE POLICY booking_owner_insert ON finance.payment_allocations FOR INSERT TO pitchgo_booking_owner WITH CHECK (true);
-CREATE POLICY booking_owner_insert ON finance.payment_orders FOR INSERT TO pitchgo_booking_owner WITH CHECK (status='CREATED');
-CREATE POLICY booking_owner_capture ON finance.payment_orders FOR UPDATE TO pitchgo_booking_owner
+GRANT SELECT, INSERT ON finance.payments, finance.payment_attempts, finance.payment_allocations TO tellus_booking_owner;
+GRANT INSERT ON finance.payment_orders TO tellus_booking_owner;
+CREATE POLICY booking_owner_insert ON finance.payments FOR INSERT TO tellus_booking_owner WITH CHECK (true);
+CREATE POLICY booking_owner_read ON finance.payment_attempts FOR SELECT TO tellus_booking_owner USING (true);
+CREATE POLICY booking_owner_insert ON finance.payment_attempts FOR INSERT TO tellus_booking_owner WITH CHECK (true);
+CREATE POLICY booking_owner_insert ON finance.payment_allocations FOR INSERT TO tellus_booking_owner WITH CHECK (true);
+CREATE POLICY booking_owner_insert ON finance.payment_orders FOR INSERT TO tellus_booking_owner WITH CHECK (status='CREATED');
+CREATE POLICY booking_owner_capture ON finance.payment_orders FOR UPDATE TO tellus_booking_owner
   USING (status='CREATED') WITH CHECK (status='CAPTURED');
-GRANT EXECUTE ON FUNCTION reservation.confirm_capture(uuid,uuid,uuid,uuid) TO pitchgo_booking_owner;
+GRANT EXECUTE ON FUNCTION reservation.confirm_capture(uuid,uuid,uuid,uuid) TO tellus_booking_owner;
 
 CREATE FUNCTION finance.tx_provider_id_ok(p_provider text,kind text,id text) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$
@@ -107,13 +107,13 @@ BEGIN
  RETURN reservation.confirm_capture(o,b,pay,order_id_arg);
 END $$;
 
-ALTER FUNCTION finance.tx_provider_id_ok(text,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_create_payment_order(uuid,uuid,text,text) OWNER TO pitchgo_booking_owner;
-ALTER FUNCTION finance.tx_record_capture(uuid,uuid,text,text,bigint) OWNER TO pitchgo_booking_owner;
+ALTER FUNCTION finance.tx_provider_id_ok(text,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_create_payment_order(uuid,uuid,text,text) OWNER TO tellus_booking_owner;
+ALTER FUNCTION finance.tx_record_capture(uuid,uuid,text,text,bigint) OWNER TO tellus_booking_owner;
 REVOKE ALL ON FUNCTION finance.tx_provider_id_ok(text,text,text),
   finance.tx_create_payment_order(uuid,uuid,text,text),
   finance.tx_record_capture(uuid,uuid,text,text,bigint)
 FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION finance.tx_create_payment_order(uuid,uuid,text,text),
   finance.tx_record_capture(uuid,uuid,text,text,bigint)
-TO pitchgo_app;
+TO tellus_app;

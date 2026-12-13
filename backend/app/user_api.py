@@ -17,7 +17,7 @@ from app.rate_limit import limit
 
 router = APIRouter(prefix='/api/v1')
 bearer = HTTPBearer(auto_error=False)
-session_limit = Depends(limit('session', 'PITCHGO_RATE_SESSION', '30/60'))
+session_limit = Depends(limit('session', 'TELLUS_RATE_SESSION', '30/60'))
 CUSTOMER_PERMISSIONS = ('profile:read', 'profile:write', 'devices:manage')
 class SessionRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -51,7 +51,7 @@ def identity(token):
         raise HTTPException(401,'Identity verification failed') from None
 
 def enabled():
-    if os.getenv('PITCHGO_LOCAL_AUTH') != '1': raise HTTPException(503,'Local identity store disabled')
+    if os.getenv('TELLUS_LOCAL_AUTH') != '1': raise HTTPException(503,'Local identity store disabled')
 
 def grant(uid, token, sid):
     return {'access_token':token,'token_type':'Bearer','expires_in':TTL,'session_id':sid,**{key: value for key, value in access_for(uid, digest(token)).items() if key != 'permissions'}}

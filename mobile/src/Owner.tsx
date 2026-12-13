@@ -11,7 +11,7 @@ type Ground={id:string;name:string;location:string;facilities:string[];areas:str
 type Dashboard={grounds:Ground[];reservations:{id:string;ground_id:string;kind:string;day:string;start:number;end:number;area:string;label:string}[]};
 type AuditEntry = {actor:string;operation:string;at:number;target:string};
 const base='/demo/owner';
-const statusHelp:Record<string,string>={'403':'Permission denied for this role. Refresh status.','404':'Not found. Refresh the dashboard.','409':'Conflicts with an existing reservation, application or state. Refresh and review.','422':'The server rejected the input (check area, hours and that the time is in the future).','503':'Owner simulator is disabled on the backend (PITCHGO_DEMO_OWNER=1).'};
+const statusHelp:Record<string,string>={'403':'Permission denied for this role. Refresh status.','404':'Not found. Refresh the dashboard.','409':'Conflicts with an existing reservation, application or state. Refresh and review.','422':'The server rejected the input (check area, hours and that the time is in the future).','503':'Owner simulator is disabled on the backend (TELLUS_DEMO_OWNER=1).'};
 const failure=(e:unknown)=>{const code=e instanceof Error?/\((\d{3})\)/.exec(e.message)?.[1]:undefined;return (code&&statusHelp[code])||(e instanceof Error&&e.message.startsWith('Session expired')?e.message:'Request failed. Check your connection and simulator settings, then refresh status.');};
 const istTime=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'});
 const defaults={city:'Chennai',areas:'Main pitch',facilities:'Parking',formats:'T10, T20',image_labels:'',opens:'6',closes:'22',team_a_minor:'100000',team_b_minor:'100000',full_minor:'200000',start:'10',end:'12',area:'Main pitch'};

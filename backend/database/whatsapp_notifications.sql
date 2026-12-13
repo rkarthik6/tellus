@@ -20,19 +20,19 @@
 --  7. iam.mobile_record_phone() saves the phone number Firebase verified by OTP (the ID token's
 --     phone_number claim) on sign-in and refresh, in the same transaction as the new session.
 --
--- Gateways are SECURITY DEFINER, owned by the NOLOGIN role pitchgo_notify_owner; pitchgo_app gets EXECUTE
+-- Gateways are SECURITY DEFINER, owned by the NOLOGIN role tellus_notify_owner; tellus_app gets EXECUTE
 -- only. Phone numbers are readable only by that role. Errors: P0002 not found, 22023 invalid input.
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_notify_owner') THEN
-   CREATE ROLE pitchgo_notify_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_notify_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_notify_owner') THEN
+   CREATE ROLE tellus_notify_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_notify_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_notify_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_notify_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_notify_owner') THEN
-   RAISE EXCEPTION 'pitchgo_notify_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_notify_owner') THEN
+   RAISE EXCEPTION 'tellus_notify_owner must have no members';
  END IF;
 END $$;
 
@@ -73,17 +73,17 @@ CREATE INDEX ix_outbox_booking_confirmed_pending ON operations.outbox_events (cr
 
 -- 2. Privileges of the gateway owner -------------------------------------------------------
 GRANT USAGE ON SCHEMA communication, compliance, operations, reservation, venue, master, iam, organization, public
-  TO pitchgo_notify_owner;
+  TO tellus_notify_owner;
 GRANT SELECT ON iam.users, reservation.bookings, reservation.match_sessions, reservation.quotes, venue.playing_areas,
-  venue.grounds, venue.ground_addresses, master.localities, master.cities TO pitchgo_notify_owner;
-GRANT SELECT, INSERT, UPDATE(published_at) ON operations.outbox_events TO pitchgo_notify_owner;
-GRANT SELECT, INSERT, UPDATE(status) ON operations.webhook_events TO pitchgo_notify_owner;
-GRANT SELECT, INSERT ON communication.notifications, communication.delivery_attempts TO pitchgo_notify_owner;
+  venue.grounds, venue.ground_addresses, master.localities, master.cities TO tellus_notify_owner;
+GRANT SELECT, INSERT, UPDATE(published_at) ON operations.outbox_events TO tellus_notify_owner;
+GRANT SELECT, INSERT, UPDATE(status) ON operations.webhook_events TO tellus_notify_owner;
+GRANT SELECT, INSERT ON communication.notifications, communication.delivery_attempts TO tellus_notify_owner;
 GRANT SELECT, INSERT, UPDATE(status, provider_ref, sent_at, recipient_phone, attempts, next_attempt_at, error_code,
-  estimated_cost_micros, updated_at, delivered_at, read_at) ON communication.deliveries TO pitchgo_notify_owner;
-GRANT SELECT, INSERT, UPDATE(withdrawn_at) ON compliance.consents TO pitchgo_notify_owner;
-GRANT SELECT, INSERT, UPDATE(enabled) ON communication.preferences TO pitchgo_notify_owner;
-GRANT EXECUTE ON FUNCTION reservation.tx_actor() TO pitchgo_notify_owner;
+  estimated_cost_micros, updated_at, delivered_at, read_at) ON communication.deliveries TO tellus_notify_owner;
+GRANT SELECT, INSERT, UPDATE(withdrawn_at) ON compliance.consents TO tellus_notify_owner;
+GRANT SELECT, INSERT, UPDATE(enabled) ON communication.preferences TO tellus_notify_owner;
+GRANT EXECUTE ON FUNCTION reservation.tx_actor() TO tellus_notify_owner;
 
 DO $$
 DECLARE t text;
@@ -91,13 +91,13 @@ BEGIN
  FOREACH t IN ARRAY ARRAY['iam.users','reservation.bookings','reservation.match_sessions','reservation.quotes',
    'venue.playing_areas','venue.grounds','venue.ground_addresses','master.localities','master.cities'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY notify_owner_read ON %s FOR SELECT TO pitchgo_notify_owner USING (true)', t);
+     EXECUTE format('CREATE POLICY notify_owner_read ON %s FOR SELECT TO tellus_notify_owner USING (true)', t);
    END IF;
  END LOOP;
  FOREACH t IN ARRAY ARRAY['operations.outbox_events','operations.webhook_events','communication.notifications',
    'communication.deliveries','communication.delivery_attempts','compliance.consents','communication.preferences'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY notify_owner_all ON %s FOR ALL TO pitchgo_notify_owner USING (true) WITH CHECK (true)', t);
+     EXECUTE format('CREATE POLICY notify_owner_all ON %s FOR ALL TO tellus_notify_owner USING (true) WITH CHECK (true)', t);
    END IF;
  END LOOP;
 END $$;
@@ -355,32 +355,32 @@ BEGIN
 END $$;
 
 -- 6. Ownership and execute rights ----------------------------------------------------------
-ALTER FUNCTION communication.booking_confirmed_event() OWNER TO pitchgo_notify_owner;
-ALTER FUNCTION communication.tx_whatsapp_consent(boolean) OWNER TO pitchgo_notify_owner;
-ALTER FUNCTION communication.tx_whatsapp_consent_status() OWNER TO pitchgo_notify_owner;
-ALTER FUNCTION communication.whatsapp_skip_reason(uuid,uuid,timestamptz) OWNER TO pitchgo_notify_owner;
-ALTER FUNCTION communication.tx_whatsapp_prepare(integer) OWNER TO pitchgo_notify_owner;
-ALTER FUNCTION communication.tx_whatsapp_claim(interval) OWNER TO pitchgo_notify_owner;
-ALTER FUNCTION communication.tx_whatsapp_result(uuid,text,text,text,bigint,integer,interval) OWNER TO pitchgo_notify_owner;
-ALTER FUNCTION communication.tx_whatsapp_status(text,text,text,uuid,text,jsonb) OWNER TO pitchgo_notify_owner;
+ALTER FUNCTION communication.booking_confirmed_event() OWNER TO tellus_notify_owner;
+ALTER FUNCTION communication.tx_whatsapp_consent(boolean) OWNER TO tellus_notify_owner;
+ALTER FUNCTION communication.tx_whatsapp_consent_status() OWNER TO tellus_notify_owner;
+ALTER FUNCTION communication.whatsapp_skip_reason(uuid,uuid,timestamptz) OWNER TO tellus_notify_owner;
+ALTER FUNCTION communication.tx_whatsapp_prepare(integer) OWNER TO tellus_notify_owner;
+ALTER FUNCTION communication.tx_whatsapp_claim(interval) OWNER TO tellus_notify_owner;
+ALTER FUNCTION communication.tx_whatsapp_result(uuid,text,text,text,bigint,integer,interval) OWNER TO tellus_notify_owner;
+ALTER FUNCTION communication.tx_whatsapp_status(text,text,text,uuid,text,jsonb) OWNER TO tellus_notify_owner;
 
 REVOKE ALL ON FUNCTION communication.booking_confirmed_event(), communication.tx_whatsapp_consent(boolean),
   communication.tx_whatsapp_consent_status(),
   communication.whatsapp_skip_reason(uuid,uuid,timestamptz), communication.tx_whatsapp_prepare(integer),
   communication.tx_whatsapp_claim(interval), communication.tx_whatsapp_result(uuid,text,text,text,bigint,integer,interval),
   communication.tx_whatsapp_status(text,text,text,uuid,text,jsonb) FROM PUBLIC;
-GRANT USAGE ON SCHEMA communication TO pitchgo_app;
+GRANT USAGE ON SCHEMA communication TO tellus_app;
 GRANT EXECUTE ON FUNCTION communication.tx_whatsapp_consent(boolean), communication.tx_whatsapp_consent_status(),
   communication.tx_whatsapp_prepare(integer),
   communication.tx_whatsapp_claim(interval), communication.tx_whatsapp_result(uuid,text,text,text,bigint,integer,interval),
-  communication.tx_whatsapp_status(text,text,text,uuid,text,jsonb) TO pitchgo_app;
+  communication.tx_whatsapp_status(text,text,text,uuid,text,jsonb) TO tellus_app;
 
 -- 7. Verified phone number at sign-in ------------------------------------------------------
 -- Called by the API in the same transaction as iam.mobile_sign_in / iam.mobile_refresh, with the new
 -- session's digest. Only the Firebase-verified phone_number claim is passed; there is no endpoint that
 -- lets a customer type a number. Updates only the live session's own, active user, and only on change.
 -- Returns true when the stored number changed.
-GRANT UPDATE(phone) ON iam.users TO pitchgo_identity_owner;
+GRANT UPDATE(phone) ON iam.users TO tellus_identity_owner;
 
 CREATE FUNCTION iam.mobile_record_phone(p_digest text, p_uid text, p_phone text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -396,6 +396,6 @@ BEGIN
  RETURN FOUND;
 END $$;
 
-ALTER FUNCTION iam.mobile_record_phone(text,text,text) OWNER TO pitchgo_identity_owner;
+ALTER FUNCTION iam.mobile_record_phone(text,text,text) OWNER TO tellus_identity_owner;
 REVOKE ALL ON FUNCTION iam.mobile_record_phone(text,text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION iam.mobile_record_phone(text,text,text) TO pitchgo_app;
+GRANT EXECUTE ON FUNCTION iam.mobile_record_phone(text,text,text) TO tellus_app;

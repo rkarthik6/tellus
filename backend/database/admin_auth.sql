@@ -2,7 +2,7 @@
 -- Passwords stay with the identity provider (Firebase). This migration stores admin
 -- authorization, the TOTP second factor, MFA challenges, admin web sessions, login
 -- attempts, security events and an append-only audit log.
--- Administrative migration. Grants to pitchgo_app are the minimum the admin auth API needs.
+-- Administrative migration. Grants to tellus_app are the minimum the admin auth API needs.
 
 -- 1. Admin roles. SUPER_ADMIN, FINANCE_ADMIN and SUPPORT_ADMIN were seeded by the catalogue.
 INSERT INTO iam.roles(id,code,name) VALUES
@@ -144,60 +144,60 @@ ALTER TABLE iam.mfa_factors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE iam.mfa_factors FORCE ROW LEVEL SECURITY;
 
 DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
-  CREATE POLICY admin_auth_read ON iam.roles FOR SELECT TO pitchgo_app USING (true);
-  CREATE POLICY admin_auth_read ON iam.permissions FOR SELECT TO pitchgo_app USING (true);
-  CREATE POLICY admin_auth_read ON iam.role_permissions FOR SELECT TO pitchgo_app USING (true);
-  CREATE POLICY admin_auth_read ON iam.user_roles FOR SELECT TO pitchgo_app
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
+  CREATE POLICY admin_auth_read ON iam.roles FOR SELECT TO tellus_app USING (true);
+  CREATE POLICY admin_auth_read ON iam.permissions FOR SELECT TO tellus_app USING (true);
+  CREATE POLICY admin_auth_read ON iam.role_permissions FOR SELECT TO tellus_app USING (true);
+  CREATE POLICY admin_auth_read ON iam.user_roles FOR SELECT TO tellus_app
    USING (role_id IN (SELECT id FROM iam.roles WHERE code IN ('SUPER_ADMIN','OPERATIONS_ADMIN','VERIFICATION_ADMIN','FINANCE_ADMIN','SUPPORT_ADMIN','MARKETING_ADMIN','SECURITY_ADMIN','AUDITOR')));
 
-  CREATE POLICY admin_auth_read ON iam.users FOR SELECT TO pitchgo_app
+  CREATE POLICY admin_auth_read ON iam.users FOR SELECT TO tellus_app
    USING (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=users.id));
-  CREATE POLICY admin_auth_update ON iam.users FOR UPDATE TO pitchgo_app
+  CREATE POLICY admin_auth_update ON iam.users FOR UPDATE TO tellus_app
    USING (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=users.id))
    WITH CHECK (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=users.id));
 
-  CREATE POLICY admin_auth_read ON iam.mfa_factors FOR SELECT TO pitchgo_app
+  CREATE POLICY admin_auth_read ON iam.mfa_factors FOR SELECT TO tellus_app
    USING (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=mfa_factors.user_id));
-  CREATE POLICY admin_auth_update ON iam.mfa_factors FOR UPDATE TO pitchgo_app
+  CREATE POLICY admin_auth_update ON iam.mfa_factors FOR UPDATE TO tellus_app
    USING (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=mfa_factors.user_id));
 
-  CREATE POLICY admin_auth_read ON iam.mfa_challenges FOR SELECT TO pitchgo_app
+  CREATE POLICY admin_auth_read ON iam.mfa_challenges FOR SELECT TO tellus_app
    USING (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=mfa_challenges.user_id));
-  CREATE POLICY admin_auth_insert ON iam.mfa_challenges FOR INSERT TO pitchgo_app
+  CREATE POLICY admin_auth_insert ON iam.mfa_challenges FOR INSERT TO tellus_app
    WITH CHECK (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=mfa_challenges.user_id));
-  CREATE POLICY admin_auth_update ON iam.mfa_challenges FOR UPDATE TO pitchgo_app
+  CREATE POLICY admin_auth_update ON iam.mfa_challenges FOR UPDATE TO tellus_app
    USING (EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=mfa_challenges.user_id));
 
-  CREATE POLICY admin_auth_read ON iam.sessions FOR SELECT TO pitchgo_app USING (kind='ADMIN_WEB');
-  CREATE POLICY admin_auth_insert ON iam.sessions FOR INSERT TO pitchgo_app
+  CREATE POLICY admin_auth_read ON iam.sessions FOR SELECT TO tellus_app USING (kind='ADMIN_WEB');
+  CREATE POLICY admin_auth_insert ON iam.sessions FOR INSERT TO tellus_app
    WITH CHECK (kind='ADMIN_WEB' AND EXISTS(SELECT 1 FROM iam.user_roles ur WHERE ur.user_id=sessions.user_id));
-  CREATE POLICY admin_auth_update ON iam.sessions FOR UPDATE TO pitchgo_app USING (kind='ADMIN_WEB') WITH CHECK (kind='ADMIN_WEB');
+  CREATE POLICY admin_auth_update ON iam.sessions FOR UPDATE TO tellus_app USING (kind='ADMIN_WEB') WITH CHECK (kind='ADMIN_WEB');
 
-  CREATE POLICY admin_auth_read ON iam.login_events FOR SELECT TO pitchgo_app USING (channel='ADMIN_WEB');
-  CREATE POLICY admin_auth_insert ON iam.login_events FOR INSERT TO pitchgo_app WITH CHECK (channel='ADMIN_WEB');
+  CREATE POLICY admin_auth_read ON iam.login_events FOR SELECT TO tellus_app USING (channel='ADMIN_WEB');
+  CREATE POLICY admin_auth_insert ON iam.login_events FOR INSERT TO tellus_app WITH CHECK (channel='ADMIN_WEB');
 
-  CREATE POLICY admin_auth_read ON operations.audit_logs FOR SELECT TO pitchgo_app USING (action LIKE 'admin.%');
-  CREATE POLICY admin_auth_insert ON operations.audit_logs FOR INSERT TO pitchgo_app WITH CHECK (action LIKE 'admin.%');
-  CREATE POLICY admin_auth_read ON operations.security_events FOR SELECT TO pitchgo_app USING (event_type LIKE 'ADMIN\_%');
-  CREATE POLICY admin_auth_insert ON operations.security_events FOR INSERT TO pitchgo_app WITH CHECK (event_type LIKE 'ADMIN\_%');
+  CREATE POLICY admin_auth_read ON operations.audit_logs FOR SELECT TO tellus_app USING (action LIKE 'admin.%');
+  CREATE POLICY admin_auth_insert ON operations.audit_logs FOR INSERT TO tellus_app WITH CHECK (action LIKE 'admin.%');
+  CREATE POLICY admin_auth_read ON operations.security_events FOR SELECT TO tellus_app USING (event_type LIKE 'ADMIN\_%');
+  CREATE POLICY admin_auth_insert ON operations.security_events FOR INSERT TO tellus_app WITH CHECK (event_type LIKE 'ADMIN\_%');
  END IF;
 END $$;
 
 -- 9. Least-privilege runtime grants. Role assignment and MFA enrolment remain administrative (CLI).
 DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
-  GRANT USAGE ON SCHEMA iam, operations TO pitchgo_app;
-  GRANT SELECT ON iam.roles, iam.permissions, iam.role_permissions, iam.user_roles TO pitchgo_app;
-  GRANT SELECT ON iam.users TO pitchgo_app;
-  GRANT UPDATE(display_name, phone) ON iam.users TO pitchgo_app;
-  GRANT SELECT ON iam.mfa_factors TO pitchgo_app;
-  GRANT UPDATE(last_used_step) ON iam.mfa_factors TO pitchgo_app;
-  GRANT SELECT, INSERT ON iam.mfa_challenges TO pitchgo_app;
-  GRANT UPDATE(attempts, consumed_at) ON iam.mfa_challenges TO pitchgo_app;
-  GRANT SELECT, INSERT ON iam.sessions TO pitchgo_app;
-  GRANT UPDATE(last_active_at, revoked_at) ON iam.sessions TO pitchgo_app;
-  GRANT SELECT, INSERT ON iam.login_events TO pitchgo_app;
-  GRANT SELECT, INSERT ON operations.audit_logs, operations.security_events TO pitchgo_app;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
+  GRANT USAGE ON SCHEMA iam, operations TO tellus_app;
+  GRANT SELECT ON iam.roles, iam.permissions, iam.role_permissions, iam.user_roles TO tellus_app;
+  GRANT SELECT ON iam.users TO tellus_app;
+  GRANT UPDATE(display_name, phone) ON iam.users TO tellus_app;
+  GRANT SELECT ON iam.mfa_factors TO tellus_app;
+  GRANT UPDATE(last_used_step) ON iam.mfa_factors TO tellus_app;
+  GRANT SELECT, INSERT ON iam.mfa_challenges TO tellus_app;
+  GRANT UPDATE(attempts, consumed_at) ON iam.mfa_challenges TO tellus_app;
+  GRANT SELECT, INSERT ON iam.sessions TO tellus_app;
+  GRANT UPDATE(last_active_at, revoked_at) ON iam.sessions TO tellus_app;
+  GRANT SELECT, INSERT ON iam.login_events TO tellus_app;
+  GRANT SELECT, INSERT ON operations.audit_logs, operations.security_events TO tellus_app;
  END IF;
 END $$;

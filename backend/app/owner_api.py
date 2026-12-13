@@ -1,6 +1,6 @@
 """Opt-in local owner workspace; isolated from customer catalogue and real funds.
 
-Storage: PostgreSQL (app.owner_store, migration 0023) when PITCHGO_OWNER_STORE resolves to postgres;
+Storage: PostgreSQL (app.owner_store, migration 0023) when TELLUS_OWNER_STORE resolves to postgres;
 otherwise the in-memory dicts below (unit tests and offline development)."""
 from app import runtime_profile
 import os, time, uuid, copy
@@ -60,10 +60,10 @@ class Reservation(Model):
     end:int=Field(ge=1,le=24)
     kind:Literal['MAINTENANCE','MANUAL']
     label:str=Field(min_length=1,max_length=100)
-def enabled(): return runtime_profile.simulators_allowed() and os.getenv('PITCHGO_DEMO_OWNER')=='1'
+def enabled(): return runtime_profile.simulators_allowed() and os.getenv('TELLUS_DEMO_OWNER')=='1'
 def roles(uid):
     a=applications.get(uid)
-    return ['CUSTOMER']+(['OWNER'] if enabled() and a and a['status']=='APPROVED' else [])+(['ADMIN'] if enabled() and uid in {value.strip() for value in os.getenv('PITCHGO_DEMO_ADMIN_UIDS','').split(',') if value.strip()} else [])
+    return ['CUSTOMER']+(['OWNER'] if enabled() and a and a['status']=='APPROVED' else [])+(['ADMIN'] if enabled() and uid in {value.strip() for value in os.getenv('TELLUS_DEMO_ADMIN_UIDS','').split(',') if value.strip()} else [])
 def actor(ctx,role=None):
     if not enabled(): raise HTTPException(503,'Owner simulator disabled')
     uid=ctx[1]['uid']

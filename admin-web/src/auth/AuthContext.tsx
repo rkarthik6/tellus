@@ -11,8 +11,8 @@ import type { AdminProfile, MfaChallenge } from '../types/auth';
  * The live adapter uses an HttpOnly cookie. The mock adapter keeps its fixture session in storage.
  */
 
-const TOKEN_KEY = 'pitchgo-admin-web:token';
-const CHALLENGE_KEY = 'pitchgo-admin-web:mfa';
+const TOKEN_KEY = 'tellus-admin-web:token';
+const CHALLENGE_KEY = 'tellus-admin-web:mfa';
 
 export type SignOutReason = 'manual' | 'idle' | 'expired' | 'password-changed';
 

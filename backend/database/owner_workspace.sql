@@ -15,22 +15,22 @@
 --   idempotency  operations.idempotency_keys (per user, operation, request id, payload digest)
 --   audit        operations.audit_logs, action 'partner.<operation>'
 --
--- Access: pitchgo_app only EXECUTEs organization.tx_partner_* / tx_owner_* / tx_admin_*.
--- The gateways are SECURITY DEFINER, owned by NOLOGIN pitchgo_partner_owner, take the actor from
+-- Access: tellus_app only EXECUTEs organization.tx_partner_* / tx_owner_* / tx_admin_*.
+-- The gateways are SECURITY DEFINER, owned by NOLOGIN tellus_partner_owner, take the actor from
 -- app.actor_id (reservation.tx_actor(), set by iam.mobile_bind) and authorise every call themselves.
 -- Errors: 42501 forbidden, P0002 not found, 55000 invalid state, 22023 invalid input,
 --         23P01 overlap, 23505 duplicate, 22000 idempotency key reused with another payload.
 
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_partner_owner') THEN
-   CREATE ROLE pitchgo_partner_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_partner_owner'
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_partner_owner') THEN
+   CREATE ROLE tellus_partner_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_partner_owner'
                AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN
-   RAISE EXCEPTION 'unsafe existing pitchgo_partner_owner role';
+   RAISE EXCEPTION 'unsafe existing tellus_partner_owner role';
  END IF;
- IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='pitchgo_partner_owner') THEN
-   RAISE EXCEPTION 'pitchgo_partner_owner must have no members';
+ IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE r.rolname='tellus_partner_owner') THEN
+   RAISE EXCEPTION 'tellus_partner_owner must have no members';
  END IF;
 END $$;
 
@@ -70,26 +70,26 @@ ALTER TABLE reservation.maintenance_blocks
   ADD COLUMN created_by uuid REFERENCES iam.users(id);
 
 -- 2. Privileges of the gateway owner -------------------------------------------------------
-GRANT USAGE ON SCHEMA organization, venue, reservation, operations, iam, master TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, UPDATE ON organization.organizations TO pitchgo_partner_owner;  -- UPDATE: lock_inventory FOR UPDATE
+GRANT USAGE ON SCHEMA organization, venue, reservation, operations, iam, master TO tellus_partner_owner;
+GRANT SELECT, INSERT, UPDATE ON organization.organizations TO tellus_partner_owner;  -- UPDATE: lock_inventory FOR UPDATE
 GRANT SELECT, INSERT ON organization.settings, organization.contacts, organization.member_roles,
-  organization.status_history TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, UPDATE(status, decision_reason, reviewed_by, reviewed_at) ON organization.verification_requests TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, UPDATE(status) ON organization.members TO pitchgo_partner_owner;
-GRANT SELECT ON iam.users, iam.roles, iam.user_roles TO pitchgo_partner_owner;
-GRANT SELECT ON master.match_formats TO pitchgo_partner_owner;
+  organization.status_history TO tellus_partner_owner;
+GRANT SELECT, INSERT, UPDATE(status, decision_reason, reviewed_by, reviewed_at) ON organization.verification_requests TO tellus_partner_owner;
+GRANT SELECT, INSERT, UPDATE(status) ON organization.members TO tellus_partner_owner;
+GRANT SELECT ON iam.users, iam.roles, iam.user_roles TO tellus_partner_owner;
+GRANT SELECT ON master.match_formats TO tellus_partner_owner;
 GRANT SELECT, INSERT, UPDATE(name, location, active, team_a_minor, team_b_minor, full_minor, facility_labels,
-  image_labels, updated_at) ON venue.grounds TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, UPDATE(sort_order, retired_at) ON venue.playing_areas TO pitchgo_partner_owner;
-GRANT SELECT, INSERT ON venue.inventory_resources, venue.area_resources, venue.resource_mapping_history TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, DELETE ON venue.operating_hours, venue.area_match_formats TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, UPDATE(amount_minor) ON venue.price_rules TO pitchgo_partner_owner;
-GRANT SELECT, INSERT ON reservation.maintenance_blocks TO pitchgo_partner_owner;
-GRANT SELECT ON reservation.resource_allocations, reservation.match_sessions TO pitchgo_partner_owner;
-GRANT SELECT, INSERT ON operations.audit_logs TO pitchgo_partner_owner;
-GRANT SELECT, INSERT, DELETE ON operations.idempotency_keys TO pitchgo_partner_owner;
+  image_labels, updated_at) ON venue.grounds TO tellus_partner_owner;
+GRANT SELECT, INSERT, UPDATE(sort_order, retired_at) ON venue.playing_areas TO tellus_partner_owner;
+GRANT SELECT, INSERT ON venue.inventory_resources, venue.area_resources, venue.resource_mapping_history TO tellus_partner_owner;
+GRANT SELECT, INSERT, DELETE ON venue.operating_hours, venue.area_match_formats TO tellus_partner_owner;
+GRANT SELECT, INSERT, UPDATE(amount_minor) ON venue.price_rules TO tellus_partner_owner;
+GRANT SELECT, INSERT ON reservation.maintenance_blocks TO tellus_partner_owner;
+GRANT SELECT ON reservation.resource_allocations, reservation.match_sessions TO tellus_partner_owner;
+GRANT SELECT, INSERT ON operations.audit_logs TO tellus_partner_owner;
+GRANT SELECT, INSERT, DELETE ON operations.idempotency_keys TO tellus_partner_owner;
 GRANT EXECUTE ON FUNCTION reservation.tx_actor(), reservation.lock_inventory(uuid), reservation.resource_set(uuid,uuid)
-  TO pitchgo_partner_owner;
+  TO tellus_partner_owner;
 
 -- Every table is FORCE RLS; the gateways authorise, so the owner role sees all rows.
 DO $$
@@ -103,7 +103,7 @@ BEGIN
    'reservation.resource_allocations','reservation.match_sessions','operations.audit_logs',
    'operations.idempotency_keys'] LOOP
    IF EXISTS (SELECT 1 FROM pg_class WHERE oid=t::regclass AND relrowsecurity) THEN
-     EXECUTE format('CREATE POLICY partner_owner_all ON %s FOR ALL TO pitchgo_partner_owner USING (true) WITH CHECK (true)', t);
+     EXECUTE format('CREATE POLICY partner_owner_all ON %s FOR ALL TO tellus_partner_owner USING (true) WITH CHECK (true)', t);
    END IF;
  END LOOP;
 END $$;
@@ -449,14 +449,14 @@ BEGIN
    'organization.tx_partner_me()','organization.tx_partner_apply(uuid,jsonb)','organization.tx_admin_applications()',
    'organization.tx_admin_review(uuid,uuid,jsonb)','organization.tx_admin_audit()','organization.tx_owner_dashboard()',
    'organization.tx_owner_ground_save(uuid,uuid,jsonb)','organization.tx_owner_reserve(uuid,uuid,jsonb)'] LOOP
-   EXECUTE format('ALTER FUNCTION %s OWNER TO pitchgo_partner_owner', f);
+   EXECUTE format('ALTER FUNCTION %s OWNER TO tellus_partner_owner', f);
    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
  END LOOP;
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pitchgo_app') THEN
-   GRANT USAGE ON SCHEMA organization TO pitchgo_app;  -- functions only: no table privileges
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='tellus_app') THEN
+   GRANT USAGE ON SCHEMA organization TO tellus_app;  -- functions only: no table privileges
    GRANT EXECUTE ON FUNCTION organization.tx_partner_me(), organization.tx_partner_apply(uuid,jsonb),
      organization.tx_admin_applications(), organization.tx_admin_review(uuid,uuid,jsonb), organization.tx_admin_audit(),
      organization.tx_owner_dashboard(), organization.tx_owner_ground_save(uuid,uuid,jsonb),
-     organization.tx_owner_reserve(uuid,uuid,jsonb) TO pitchgo_app;
+     organization.tx_owner_reserve(uuid,uuid,jsonb) TO tellus_app;
  END IF;
 END $$;

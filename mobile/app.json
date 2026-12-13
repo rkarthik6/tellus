@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "pitchGo",
-    "slug": "pitchgo",
+    "name": "Tellus",
+    "slug": "tellus",
     "version": "0.1.0",
     "ios": {
-      "bundleIdentifier": "in.pitchgo.app",
+      "bundleIdentifier": "in.tellus.app",
       "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
-      "package": "in.pitchgo.app",
+      "package": "in.tellus.app",
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
