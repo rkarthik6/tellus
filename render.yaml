@@ -21,7 +21,7 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://refuse-broadcasting-apparel-terms.trycloudflare.com/api/*
+        destination: https://preference-enlargement-bikes-vintage.trycloudflare.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
