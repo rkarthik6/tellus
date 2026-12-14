@@ -57,6 +57,8 @@ services:
       TELLUS_DEMO_BOOKING: "1"
       TELLUS_DEMO_OWNER: "1"
       TELLUS_DEMO_CATALOGUE: "1"
+      # Admin web sign-in with email + password only (no authenticator code). Demo profile only.
+      TELLUS_DEMO_ADMIN_NO_MFA: ${TELLUS_DEMO_ADMIN_NO_MFA:-0}
       # Firebase Admin SDK key: mounted read-only into the api container from FIREBASE_ADMIN_CREDENTIALS_FILE.
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
       # Push goes through FCM only when .env sets PUSH_ENABLED=true and PUSH_MODE=fcm.

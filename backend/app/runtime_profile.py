@@ -5,6 +5,7 @@ Every development-only feature asks this module instead of reading APP_ENV itsel
   dev_auth_allowed()     mock identity / dev login launcher, bearer tokens for admin API clients
   simulators_allowed()   simulated booking and owner flows, simulated payment, Razorpay sandbox
   https_required()       HSTS and the HTTPS-only check
+  admin_mfa_skipped()    admin sign-in without the TOTP step (demo flag TELLUS_DEMO_ADMIN_NO_MFA)
 
 Profiles:
   local, test   developer machine and automated tests: everything above is allowed
@@ -56,6 +57,12 @@ def simulators_allowed() -> bool:
 
 def https_required() -> bool:
     return name() in HOSTED_PROFILES
+
+
+def admin_mfa_skipped() -> bool:
+    """Demo convenience: admins sign in with email and password only (TELLUS_DEMO_ADMIN_NO_MFA=1).
+    Never under staging/production, whatever the flag says."""
+    return simulators_allowed() and os.getenv('TELLUS_DEMO_ADMIN_NO_MFA', '').strip() == '1'
 
 
 def startup_check() -> None:

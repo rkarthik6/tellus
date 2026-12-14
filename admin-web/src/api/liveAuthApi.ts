@@ -1,4 +1,4 @@
-import type { AdminAuthApi, AdminProfile, AdminSession, AdminSessionGrant, MfaChallenge } from '../types/auth';
+import type { AdminAuthApi, AdminProfile, AdminSession, AdminSessionGrant, LoginResult } from '../types/auth';
 import { createHttp } from './http';
 
 /** HTTP adapter for /api/v1/admin/auth (backend/app/admin_auth_api.py). */
@@ -6,7 +6,8 @@ export function createLiveAuthApi(baseUrl: string): AdminAuthApi {
   const call = createHttp(baseUrl, '/api/v1/admin/auth');
 
   return {
-    login: (email, password) => call<MfaChallenge>('POST', '/login', { body: { email, password } }),
+    login: (email, password) => call<LoginResult>('POST', '/login', { body: { email, password } })
+      .then(r => (r.method === 'NONE' ? { ...r, accessToken: 'cookie-session' } : r)),
     verifyMfa: (challengeId, code) => call<Omit<AdminSessionGrant, 'accessToken'>>('POST', '/mfa/verify', { body: { challengeId, code } })
       .then(grant => ({ ...grant, accessToken: 'cookie-session' })),
     forgotPassword: (email) => call<void>('POST', '/password/forgot', { body: { email } }),

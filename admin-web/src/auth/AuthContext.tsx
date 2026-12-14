@@ -24,7 +24,8 @@ interface AuthState {
   token: string | null;
   pendingChallenge: MfaChallenge | null;
   lastSignOutReason: SignOutReason | null;
-  startLogin(email: string, password: string): Promise<void>;
+  /** 'mfa' when the TOTP step follows; 'signed-in' when the demo profile skips it. */
+  startLogin(email: string, password: string): Promise<'mfa' | 'signed-in'>;
   completeMfa(code: string): Promise<void>;
   cancelMfa(): void;
   signOut(reason?: SignOutReason): Promise<void>;
@@ -88,10 +89,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startLogin = useCallback(async (email: string, password: string) => {
-    const challenge = await authApi.login(email, password);
-    sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify(challenge));
-    setPendingChallenge(challenge);
+    const result = await authApi.login(email, password);
     setLastSignOutReason(null);
+    if (result.method === 'NONE') {
+      if (API_MODE === 'mock') sessionStorage.setItem(TOKEN_KEY, result.accessToken);
+      setToken(result.accessToken);
+      setAdmin(result.admin);
+      setStatus('signed-in');
+      return 'signed-in' as const;
+    }
+    sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify(result));
+    setPendingChallenge(result);
+    return 'mfa' as const;
   }, []);
 
   const cancelMfa = useCallback(() => {

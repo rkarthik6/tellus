@@ -38,8 +38,8 @@ export function LoginPage() {
   const onSubmit = handleSubmit(async ({ email, password }) => {
     setError(null);
     try {
-      await startLogin(email, password);
-      navigate('/login/mfa', { state: { from: state?.from } });
+      // When the demo profile skips MFA, RedirectIfSignedIn moves on to the requested page.
+      if ((await startLogin(email, password)) === 'mfa') navigate('/login/mfa', { state: { from: state?.from } });
     } catch (e) {
       setError(errorMessage(e));
       setValue('password', '');

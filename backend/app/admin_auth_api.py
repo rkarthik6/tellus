@@ -252,10 +252,43 @@ def current_admin(request: Request, credentials: HTTPAuthorizationCredentials | 
     return AdminContext(user, row['id'], _client_ip(request), session_digest)
 
 
+def _open_session(c: Connection, user: dict, ip: str | None, ua: str, email_digest: str, **audit) -> tuple[str, dict, dict]:
+    """Create the admin session row, record the successful login. Returns (token, session row, profile)."""
+    token = secrets.token_urlsafe(32)
+    session = c.execute(
+        text('''INSERT INTO iam.sessions(id,user_id,token_digest,expires_at,kind,user_agent,ip_address)
+                VALUES(:id,:u,:d,clock_timestamp()+:ttl,'ADMIN_WEB',:ua,CAST(:ip AS inet)) RETURNING id, expires_at'''),
+        dict(id=uuid.uuid4(), u=user['id'], d=token_digest(token), ttl=SESSION_TTL, ua=ua or None, ip=ip),
+    ).mappings().one()
+    _login_event(c, user['id'], 'SUCCESS', email_digest, ip)
+    _audit(c, user['id'], 'admin.login', 'iam.session', session['id'], ip, **audit)
+    return token, session, _profile(c, user)
+
+
+def _is_browser(request: Request) -> bool:
+    """Browsers get an HttpOnly cookie and must come from the admin web origin; dev API clients get a bearer token."""
+    browser = 'origin' in request.headers or 'x-tellus-admin-request' in request.headers
+    if browser or not runtime_profile.dev_auth_allowed():
+        _require_admin_web(request)
+        return True
+    return False
+
+
+def _grant(response: Response, browser: bool, token: str, session: dict, profile: dict) -> dict:
+    grant = {'sessionId': str(session['id']), 'expiresAt': _iso(session['expires_at']), 'admin': profile}
+    if browser:
+        response.set_cookie(ADMIN_COOKIE, token, max_age=int(SESSION_TTL.total_seconds()), path='/',
+                            secure=True, httponly=True, samesite='strict')
+        return grant
+    return {**grant, 'accessToken': token}
+
+
 # ---------- endpoints ----------
 
 @router.post('/login')
-def login(body: LoginBody, request: Request, _rl=ip_limit):
+def login(body: LoginBody, request: Request, response: Response, _rl=ip_limit):
+    skip_mfa = runtime_profile.admin_mfa_skipped()
+    browser = _is_browser(request) if skip_mfa else False
     _guard_key_configured()
     email = body.email.lower()
     email_digest = keyed_digest(email)
@@ -305,6 +338,11 @@ def login(body: LoginBody, request: Request, _rl=ip_limit):
             if recent == MAX_FAILED_LOGINS:
                 _security_event(c, None, 'ADMIN_LOGIN_LOCKED', 'MEDIUM', email_digest=email_digest)
             failed = True
+        elif skip_mfa:
+            failed = False
+            _login_event(c, user['id'], 'PASSWORD_OK', email_digest, ip)
+            ua = (request.headers.get('user-agent') or '')[:512]
+            token, session, profile = _open_session(c, user, ip, ua, email_digest, mfa='skipped (demo)')
         else:
             failed = False
             _login_event(c, user['id'], 'PASSWORD_OK', email_digest, ip)
@@ -317,15 +355,14 @@ def login(body: LoginBody, request: Request, _rl=ip_limit):
             ).scalar_one()
     if failed:
         raise HTTPException(401, GENERIC_LOGIN_ERROR)
+    if skip_mfa:
+        return {'method': 'NONE', **_grant(response, browser, token, session, profile)}
     return {'challengeId': challenge, 'method': 'TOTP', 'maskedEmail': _mask_email(user['email']), 'expiresAt': _iso(expires)}
 
 
 @router.post('/mfa/verify')
 def verify_mfa(body: MfaBody, request: Request, response: Response, _rl=ip_limit):
-    browser = 'origin' in request.headers or 'x-tellus-admin-request' in request.headers
-    if browser or not runtime_profile.dev_auth_allowed():
-        _require_admin_web(request)
-        browser = True
+    browser = _is_browser(request)
     _guard_key_configured()
     ip = _client_ip(request)
     ua = (request.headers.get('user-agent') or '')[:512]
@@ -366,25 +403,12 @@ def verify_mfa(body: MfaBody, request: Request, response: Response, _rl=ip_limit
             outcome = 'ok'
             c.execute(text('UPDATE iam.mfa_challenges SET consumed_at=clock_timestamp() WHERE id=:id'), dict(id=ch['id']))
             c.execute(text('UPDATE iam.mfa_factors SET last_used_step=:s WHERE id=:id'), dict(s=step, id=factor['id']))
-            token = secrets.token_urlsafe(32)
-            session = c.execute(
-                text('''INSERT INTO iam.sessions(id,user_id,token_digest,expires_at,kind,user_agent,ip_address)
-                        VALUES(:id,:u,:d,clock_timestamp()+:ttl,'ADMIN_WEB',:ua,CAST(:ip AS inet)) RETURNING id, expires_at'''),
-                dict(id=uuid.uuid4(), u=user['id'], d=token_digest(token), ttl=SESSION_TTL, ua=ua or None, ip=ip),
-            ).mappings().one()
-            _login_event(c, user['id'], 'SUCCESS', email_digest, ip)
-            _audit(c, user['id'], 'admin.login', 'iam.session', session['id'], ip)
-            profile = _profile(c, user)
+            token, session, profile = _open_session(c, user, ip, ua, email_digest)
     if outcome == 'exhausted':
         raise HTTPException(401, 'Too many incorrect codes. Sign in again.')
     if outcome == 'wrong':
         raise HTTPException(400, 'That code is not correct. Check your authenticator app and try again.')
-    grant = {'sessionId': str(session['id']), 'expiresAt': _iso(session['expires_at']), 'admin': profile}
-    if browser:
-        response.set_cookie(ADMIN_COOKIE, token, max_age=int(SESSION_TTL.total_seconds()), path='/',
-                            secure=True, httponly=True, samesite='strict')
-        return grant
-    return {**grant, 'accessToken': token}
+    return _grant(response, browser, token, session, profile)
 
 
 def _send_reset(email: str) -> None:

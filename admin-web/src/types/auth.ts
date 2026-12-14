@@ -27,6 +27,13 @@ export interface AdminSessionGrant {
   admin: AdminProfile;
 }
 
+/** Demo profile with TELLUS_DEMO_ADMIN_NO_MFA=1: the password alone signs the admin in. */
+export interface DirectSignIn extends AdminSessionGrant {
+  method: 'NONE';
+}
+
+export type LoginResult = MfaChallenge | DirectSignIn;
+
 export interface AdminSession {
   id: string;
   current: boolean;
@@ -45,7 +52,7 @@ export interface ProfileUpdate {
 
 /** Contract for /api/v1/admin/auth. Implemented by the live and simulated adapters. */
 export interface AdminAuthApi {
-  login(email: string, password: string): Promise<MfaChallenge>;
+  login(email: string, password: string): Promise<LoginResult>;
   verifyMfa(challengeId: string, code: string): Promise<AdminSessionGrant>;
   forgotPassword(email: string): Promise<void>;
   resetPassword(token: string, newPassword: string): Promise<void>;
