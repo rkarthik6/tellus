@@ -7,7 +7,8 @@ export function createHttp(baseUrl: string, prefix: string) {
   const root = `${baseUrl.replace(/\/$/, '')}${prefix}`;
 
   return async function call<T>(method: string, path: string, opts: { token?: string; body?: unknown; query?: Query } = {}): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    // ngrok's free plan shows a browser warning page unless this header is sent (demo tunnel behind Render's /api rewrite).
+    const headers: Record<string, string> = { Accept: 'application/json', 'ngrok-skip-browser-warning': '1' };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-Tellus-Admin-Request'] = '1';
     const params = new URLSearchParams();

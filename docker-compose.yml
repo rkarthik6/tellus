@@ -1,5 +1,5 @@
 # Tellus client demo, run on this PC.
-#   db + redis + api (APP_ENV=demo, simulated payments) + tunnel (free Cloudflare quick tunnel, HTTPS).
+#   db + redis + api (APP_ENV=demo, simulated payments) + tunnel (ngrok fixed free domain, HTTPS).
 # The admin portal and the public address are on Render (render.yaml); Render forwards /api/* to the tunnel.
 # All values come from .env (copy .env.example; never commit .env).
 name: tellus
@@ -84,11 +84,13 @@ services:
     cap_drop: [ALL]
     restart: unless-stopped
 
-  # Free Cloudflare quick tunnel: prints https://<random>.trycloudflare.com in its log.
-  # docker compose logs tunnel | findstr trycloudflare
+  # ngrok tunnel on the account's fixed free domain (NGROK_DOMAIN), so the public URL never changes.
+  # Earlier Cloudflare quick tunnels were unreliable (random names that often never resolved).
   tunnel:
-    image: cloudflare/cloudflared:latest
-    command: [tunnel, --no-autoupdate, --url, http://api:8000]
+    image: ngrok/ngrok:3
+    command: [http, --url, "https://${NGROK_DOMAIN:?set in .env}", --log, stdout, "api:8000"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?set in .env}
     depends_on: [api]
     restart: unless-stopped
 
